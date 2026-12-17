@@ -1,6 +1,6 @@
 # Holy Places NZ – notes for updates
 
-Live site: https://holy-places-nz.vercel.app (Vercel deploys every push to `main`; no build step).
+Live site: https://www.holyplaces.co.nz (also https://holy-places-nz.vercel.app; Vercel deploys every push to `main`; no build step).
 
 The same catalogue also exists as a Claude page: https://claude.ai/artifact/1tPxfggJwUF3TRGcP85YAi
 (a single-file version with the product list inline). The owner also gets a standalone

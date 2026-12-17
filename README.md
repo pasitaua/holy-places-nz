@@ -2,7 +2,7 @@
 
 3D printed temples and figures that help us focus on holiness to the Lord. Made in Aotearoa New Zealand.
 
-This is the public catalogue website. Vercel publishes it automatically whenever this repository changes.
+This is the public catalogue website: https://www.holyplaces.co.nz Vercel publishes it automatically whenever this repository changes.
 
 ## Files
 
