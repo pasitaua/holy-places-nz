@@ -94,6 +94,7 @@ var PRODUCTS = [
 ];
 
 // Approved customer reviews. Add one object per review, e.g.
-// { name: "Mere S.", country: "New Zealand", product: "auckland-nz", rating: 5, comment: "…", date: "2026-12" }
+// { name: "Mere S.", country: "New Zealand", product: "auckland-nz", rating: 5, comment: "…", date: "2026-12", photo: "img/reviews/mere-s.webp" }
+// photo is optional; put approved customer photos in img/reviews/
 var REVIEWS = [
 ];

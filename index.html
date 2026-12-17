@@ -306,7 +306,7 @@ a.copy-order{display:flex;align-items:center;justify-content:center;gap:10px;tex
 .btn-dark{text-decoration:none;display:inline-block}
 .rev-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px;min-width:0}
 .rev-list-sm{grid-template-columns:minmax(0,1fr)}
-.rev-card{margin:0;display:grid;gap:10px;padding:20px;background:var(--paper);border:1px solid var(--rule)}
+.rev-card{margin:0;display:grid;align-content:start;align-self:start;gap:10px;padding:20px;background:var(--paper);border:1px solid var(--rule)}
 .rev-card blockquote{margin:0;font-family:var(--display);font-size:1.2rem;line-height:1.4}
 .rev-card figcaption{font-size:.88rem;color:var(--stone)}
 .rev-card figcaption span{display:block;margin-top:2px}
@@ -329,6 +329,12 @@ a.copy-order{display:flex;align-items:center;justify-content:center;gap:10px;tex
 .star-input label:hover,.star-input label:hover ~ label,.star-input input:checked ~ label{color:var(--umber)}
 .star-input input:focus-visible + label{outline:2px solid var(--umber);outline-offset:2px}
 .rv-consent{font-size:.92rem;font-weight:300;cursor:pointer}
+.rv-photo-box{padding:14px 16px;background:var(--sand);gap:6px}
+.rv-check{font-size:.95rem;font-weight:300;cursor:pointer}
+.rv-check b{font-weight:500}.rv-check em{font-style:normal;color:var(--stone)}
+.rv-check input{accent-color:var(--umber);width:18px;height:18px;vertical-align:-3px;margin-right:8px}
+.rv-photo-box .hint{margin:0}
+.rev-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin:-20px -20px 4px;width:calc(100% + 40px);max-width:none}
 .rv-consent input{accent-color:var(--umber);width:18px;height:18px;vertical-align:-3px;margin-right:8px}
 @media (max-width:820px){.rev-in{grid-template-columns:minmax(0,1fr)}}
 footer{border-top:1px solid var(--rule)}
@@ -886,13 +892,14 @@ function orderMessage(){
 
 // ---------- Reviews ----------
 // Reviews are added only after the owner approves them. Format:
-// { name: "Mere S.", country: "New Zealand", product: "auckland-nz", rating: 5, comment: "…", date: "2026-12" }
+// { name: "Mere S.", country: "New Zealand", product: "auckland-nz", rating: 5, comment: "…", date: "2026-12", photo: "img/reviews/mere-s.webp" }  (photo is optional)
 const REVIEW_LIST = (typeof REVIEWS !== "undefined" && Array.isArray(REVIEWS)) ? REVIEWS : [];
 const reviewsFor = id => REVIEW_LIST.filter(r => r.product === id);
 const avgRating = id => { const l = reviewsFor(id); return l.length ? Math.round(l.reduce((t, r) => t + r.rating, 0) / l.length) : 0; };
 const stars = n => `<span class="stars" aria-label="${n} out of 5 stars">${"★".repeat(n)}<span class="stars-off">${"★".repeat(5 - n)}</span></span>`;
 const reviewCard = r => { const p = findP(r.product); return `
   <figure class="rev-card">
+    ${r.photo ? `<img class="rev-photo" src="${esc(r.photo)}" alt="Customer photo of their ${esc(p ? p.name : "piece")}" loading="lazy">` : ""}
     ${stars(r.rating)}
     <blockquote>“${esc(r.comment)}”</blockquote>
     <figcaption><b>${esc(r.name)}</b> · ${esc(r.country)}${p ? `<span>${esc(p.name)}</span>` : ""}</figcaption>
@@ -913,13 +920,17 @@ function renderReviewForm(){
       <div class="fields">
         <div class="field wide"><label for="rv-name">Your name <abbr title="required">*</abbr></label><input id="rv-name" autocomplete="name"><span class="err" id="rverr-name"></span><small class="hint">We'll show your first name and last initial, e.g. "Mere S."</small></div>
         <div class="field"><label for="rv-country">Country you live in <abbr title="required">*</abbr></label><input id="rv-country" autocomplete="country-name" value="New Zealand"><span class="err" id="rverr-country"></span></div>
-        <div class="field"><label for="rv-product">Which piece? <abbr title="required">*</abbr></label>
+        <div class="field"><label for="rv-product">Which piece did you buy from us? <abbr title="required">*</abbr></label>
           <select id="rv-product"><option value="">Choose a piece</option>${PRODUCTS.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select><span class="err" id="rverr-product"></span></div>
         <fieldset class="field wide rv-rating"><legend>Your rating <abbr title="required">*</abbr></legend>
           <div class="star-input">${[5,4,3,2,1].map(n => `<input type="radio" name="rv-rating" id="rv-r${n}" value="${n}"><label for="rv-r${n}" title="${n} star${n > 1 ? "s" : ""}">★</label>`).join("")}</div>
           <span class="err" id="rverr-rating"></span></fieldset>
         <div class="field wide"><label for="rv-comment">Your comment <abbr title="required">*</abbr></label><textarea id="rv-comment" rows="4" placeholder="What do you love about it? Where do you keep it? Who did you give it to?"></textarea><span class="err" id="rverr-comment"></span></div>
-        <label class="field wide rv-consent" for="rv-consent"><span><input type="checkbox" id="rv-consent"> I'm happy for my review, first name and country to appear on the Holy Places NZ website. <abbr title="required">*</abbr></span><span class="err" id="rverr-consent"></span></label>
+        <div class="field wide rv-photo-box">
+          <label class="rv-check" for="rv-photo"><input type="checkbox" id="rv-photo"> <span><b>I'll add a photo</b> of my piece <em>(optional)</em></span></label>
+          <p class="hint">We'd love to see where it lives. After WhatsApp opens, tap <b>📎</b> or <b>📷</b> and add your photo before you send.</p>
+        </div>
+        <label class="field wide rv-consent" for="rv-consent"><span><input type="checkbox" id="rv-consent"> I'm happy for my review, photo (if I send one), first name and country to appear on the Holy Places NZ website. <abbr title="required">*</abbr></span><span class="err" id="rverr-consent"></span></label>
       </div>
       <a class="wa-btn" id="send-review" href="#" target="_blank" rel="noopener">Send review on WhatsApp</a>
       <p class="form-err" id="rv-form-err" role="alert" hidden></p>
@@ -933,13 +944,14 @@ function renderReviewForm(){
     product: document.getElementById("rv-product").value,
     rating: +((reviewEl.querySelector('input[name="rv-rating"]:checked') || {}).value || 0),
     comment: document.getElementById("rv-comment").value.trim(),
-    consent: document.getElementById("rv-consent").checked
+    consent: document.getElementById("rv-consent").checked,
+    photo: document.getElementById("rv-photo").checked
   });
   const update = () => {
     const v = read(), p = findP(v.product);
     const msg = [`Hi ${ORDER_NAME.split(" ")[0]}, here's my review for Holy Places NZ:`, ``,
       `${"⭐".repeat(v.rating)} (${v.rating}/5)`, `Piece: ${p ? p.name : ""}`, ``, `"${v.comment}"`, ``,
-      `Name: ${v.name}`, `Country: ${v.country}`, ``, `I'm happy for my review to appear on the website.`].join("\n");
+      `Name: ${v.name}`, `Country: ${v.country}`, ...(v.photo ? [``, `📷 I'm adding a photo of my piece to this message.`] : []), ``, `I'm happy for my review${v.photo ? " and photo" : ""} to appear on the website.`].join("\n");
     sendBtn.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
   };
   reviewEl.querySelectorAll("input, select, textarea").forEach(el => { el.oninput = el.onchange = () => {
@@ -961,7 +973,7 @@ function renderReviewForm(){
       return;
     }
     err.hidden = true; update();
-    document.getElementById("rv-note").textContent = "Thank you! If WhatsApp didn't open, message us on 027 300 2253.";
+    document.getElementById("rv-note").textContent = v.photo ? "Thank you! In WhatsApp, tap 📎 or 📷 to add your photo, then tap Send." : "Thank you! If WhatsApp didn't open, message us on 027 300 2253.";
   };
   update();
 }
