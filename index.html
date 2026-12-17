@@ -717,11 +717,6 @@ function renderCart(){
           </a>
           <p class="form-err" id="form-err" role="alert" hidden></p>
           <p class="wa-note">Your full order is written out for you. Tap Send and we'll reply to confirm shipping and payment.</p>
-          <div class="email-alt">
-            <span>Email not opening? Copy your order and email it to</span>
-            <b class="email-addr">${ORDER_EMAIL}</b>
-            <button type="button" class="link-btn" id="copy-order">Copy order</button>
-          </div>
         </div>
       </aside>
     </div>`;
@@ -742,14 +737,6 @@ function renderCart(){
   });
   document.getElementById("send-wa").onclick = e => { if (!validate()) e.preventDefault(); };
   document.getElementById("send-email").onclick = e => { if (!validate()) e.preventDefault(); };
-  const copyBtn = document.getElementById("copy-order");
-  copyBtn.onclick = () => {
-    if (!validate()) return;
-    const msg = orderMessage();
-    const done = () => { copyBtn.textContent = "Copied"; setTimeout(() => copyBtn.textContent = "Copy order", 2500); };
-    try { navigator.clipboard.writeText(msg).then(done, () => toast("Couldn't copy automatically. Please use WhatsApp instead.")); }
-    catch (e) { toast("Couldn't copy automatically. Please use WhatsApp instead."); }
-  };
   updateCheckout();
 }
 
