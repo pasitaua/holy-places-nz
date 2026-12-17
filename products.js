@@ -77,6 +77,7 @@ var PRODUCTS = [
   },
   {
     id: "auckland-key-tags",
+    stock: 20,     // number of 5-packs left; 0 = out of stock
     name: "5 Pack Auckland Temple Key Tags",
     price: 30,     // full price
     description: "Five Auckland Temple key tags in a marble finish. Great to share with friends and family. Add one to each set of keys as a daily reminder to focus on the temple and an eternal perspective.",
