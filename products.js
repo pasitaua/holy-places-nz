@@ -1,7 +1,7 @@
 var PRODUCTS = [
   {
     id: "nz-hamilton",
-    stock: 0,      // number left; 0 = out of stock
+    stock: 9,      // number left; 0 = out of stock
     name: "Hamilton New Zealand Temple",
     price: 145,    // full price
     salePrice: 120, // Christmas special (ends automatically after SALE_ENDS)
@@ -17,7 +17,7 @@ var PRODUCTS = [
   },
   {
     id: "auckland-nz",
-    stock: 8,      // number left; 0 = out of stock
+    stock: 12,      // number left; 0 = out of stock
     name: "Auckland New Zealand Temple",
     price: 145,    // full price
     salePrice: 120, // Christmas special (ends automatically after SALE_ENDS)
@@ -47,7 +47,7 @@ var PRODUCTS = [
   },
   {
     id: "jesus-christ-white",
-    stock: 7,      // number left; 0 = out of stock
+    stock: 5,      // number left; 0 = out of stock
     name: "Jesus Christ in White",
     price: 90,     // full price
     salePrice: 80, // Christmas special (ends automatically after SALE_ENDS)
