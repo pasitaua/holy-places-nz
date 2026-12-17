@@ -1,0 +1,92 @@
+var PRODUCTS = [
+  {
+    id: "nz-hamilton",
+    stock: 0,      // number left; 0 = out of stock
+    name: "Hamilton New Zealand Temple",
+    price: 120,    // full price
+    salePrice: 99, // Christmas special (ends automatically after SALE_ENDS)
+    description: "3D-printed matte white temple on a marble base, with the tall spire, window columns and front steps of the Hamilton temple in fine detail.",
+    category: "Temple model",
+    material: "Matte white PLA, marble base",
+    dims: { width: 140, length: 185, height: 195 }, // mm
+    images: [
+      { src: "img/hamilton-1.webp", alt: "Hamilton Temple model, front view" },
+      { src: "img/hamilton-2.webp", alt: "Hamilton Temple model, three-quarter front view" },
+      { src: "img/hamilton-3.webp", alt: "Hamilton Temple model, side view showing the window columns" }
+    ]
+  },
+  {
+    id: "auckland-nz",
+    stock: 8,      // number left; 0 = out of stock
+    name: "Auckland New Zealand Temple",
+    price: 120,    // full price
+    salePrice: 99, // Christmas special (ends automatically after SALE_ENDS)
+    description: "3D-printed matte white temple on a marble base, with the stepped spire, tall arched front window and columned sides of the Auckland temple in fine detail.",
+    category: "Temple model",
+    material: "Matte white PLA, marble base",
+    dims: { width: 140, length: 185, height: 205 }, // mm
+    images: [
+      { src: "img/auckland-1.webp", alt: "Auckland Temple model, front view" },
+      { src: "img/auckland-2.webp", alt: "Auckland Temple model, three-quarter view showing the columned side" }
+    ]
+  },
+  {
+    id: "jesus-christ",
+    stock: 0,      // number left; 0 = out of stock
+    name: "Jesus Christ in Beige",
+    price: 80,     // full price
+    salePrice: 45, // Christmas special (ends automatically after SALE_ENDS)
+    description: "3D-printed figure of the Saviour with arms outstretched, in a faceted sculpted style. Beige figure on a brown base.",
+    category: "Figure",
+    material: "Beige figure, brown base",
+    dims: { width: 140, length: 100, height: 240 }, // mm
+    images: [
+      { src: "img/jesus-1.webp", alt: "Jesus Christ figure with arms outstretched, front view" },
+      { src: "img/jesus-2.webp", alt: "Jesus Christ figure, three-quarter view on its brown base" }
+    ]
+  },
+  {
+    id: "jesus-christ-white",
+    stock: 7,      // number left; 0 = out of stock
+    name: "Jesus Christ in White",
+    price: 80,     // full price
+    salePrice: 45, // Christmas special (ends automatically after SALE_ENDS)
+    description: "3D-printed figure of the Saviour with arms outstretched, in a faceted sculpted style. Matte white figure on a marble base.",
+    category: "Figure",
+    material: "Matte white figure, marble base",
+    dims: { width: 140, length: 100, height: 240 }, // mm
+    images: [
+      { src: "img/jesus-white-1.webp", alt: "White Jesus Christ figure with arms outstretched on a marble base, front view" },
+      { src: "img/jesus-white-2.webp", alt: "White Jesus Christ figure, three-quarter view on its marble base" }
+    ]
+  },
+  {
+    id: "nativity",
+    stock: 0,      // number left; 0 = out of stock
+    name: "The Nativity",
+    price: 60,     // full price
+    salePrice: 40, // Christmas special (ends automatically after SALE_ENDS)
+    description: "3D-printed white nativity scene: Mary and Joseph with the baby Jesus in the manger, beneath an arch crowned by the star of Bethlehem, on a round base.",
+    category: "Figure",
+    material: "PLA, white",
+    dims: { width: 143, length: 143, height: 145 }, // mm
+    images: [
+      { src: "img/nativity-1.webp", alt: "White nativity scene with Mary, Joseph and baby Jesus under an arch with a star, front view" },
+      { src: "img/nativity-2.webp", alt: "Nativity scene close-up, showing Mary praying beside the manger and Joseph with his staff" }
+    ]
+  },
+  {
+    id: "auckland-key-tags",
+    name: "5 Pack Auckland Temple Key Tags",
+    price: 30,     // full price
+    description: "Five Auckland Temple key tags in a marble finish. Great to share with friends and family. Add one to each set of keys as a daily reminder to focus on the temple and an eternal perspective.",
+    category: "Key tags",
+    base: false,   // no display base
+    material: "Marble",
+    dims: { width: 43, length: 54, thickness: 4 }, // mm
+    images: [
+      { src: "img/keytags-1.webp", alt: "Five Auckland Temple key tags in a marble finish, fanned out" },
+      { src: "img/keytags-2.webp", alt: "Auckland Temple key tag close-up, showing the temple in raised detail and the key ring hole" }
+    ]
+  }
+];

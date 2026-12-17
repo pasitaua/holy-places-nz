@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="3D printed temples and figures that help us focus on holiness to the Lord. Made in Aotearoa New Zealand.">
+<meta property="og:title" content="Holy Places NZ">
+<meta property="og:description" content="3D printed temples and figures that help us focus on holiness to the Lord. Made in Aotearoa New Zealand.">
+<meta property="og:image" content="https://holy-places-nz.vercel.app/img/hamilton-1.webp">
+<title>Holy Places</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500&display=swap">
+<style>
+/* Layout: a printed-catalogue feel. A grid of numbered plates (one photo each); tapping a plate opens its full page with every view, specs and ordering. */
+:root{
+  --paper:#F6F1E9;      /* page: warm white */
+  --sand:#E7DCCB;       /* plinth / panels: beige */
+  --sand-deep:#D6C6AE;
+  --umber:#6B4A33;      /* accent: brown */
+  --ink:#1C1814;        /* text: warm black */
+  --stone:#7D7064;      /* secondary text */
+  --rule:#D9CDBB;
+  --shadow:rgba(60,40,25,.28);
+  --hero-bg:#2A1E16;--hero-glow:#5A3E2B;--hero-fg:#F6F1E9;--hero-muted:#CDBFAE;--hero-accent:#D8B48C;
+  --display:"Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
+  --body:"Jost", "Futura", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --hero-bg:#221912;--hero-glow:#4A3323;--hero-fg:#F6F1E9;--hero-muted:#BFAF9C;--hero-accent:#D8B48C;
+  --paper:#17130F;--sand:#2A231C;--sand-deep:#3A3027;--umber:#C9A27E;--ink:#F1E9DD;--stone:#A89A8A;--rule:#3A3128;--shadow:rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --hero-bg:#221912;--hero-glow:#4A3323;--hero-fg:#F6F1E9;--hero-muted:#BFAF9C;--hero-accent:#D8B48C;
+  --paper:#17130F;--sand:#2A231C;--sand-deep:#3A3027;--umber:#C9A27E;--ink:#F1E9DD;--stone:#A89A8A;--rule:#3A3128;--shadow:rgba(0,0,0,.6);color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-weight:300;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--umber);outline-offset:3px}
+
+/* Masthead */
+.mast{border-bottom:1px solid var(--rule)}
+.mast .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px}
+.mast{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--paper)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--paper)}
+.mast .wrap{padding-block:16px!important}
+.cart-link{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:500 .8rem/1 var(--body);letter-spacing:.16em;text-transform:uppercase;border:1px solid var(--ink);padding:10px 14px;transition:background .2s,color .2s}
+.cart-link svg{width:18px;height:18px}
+.cart-link:hover{background:var(--ink);color:var(--paper)}
+.cart-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--sand-deep);color:var(--ink);font-size:.75rem;letter-spacing:0}
+.cart-link.has .cart-count{background:var(--umber);color:var(--paper)}
+.mark{font-family:var(--display);font-size:1.35rem;font-weight:500;letter-spacing:.02em;color:inherit;text-decoration:none}
+.mast-meta{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--stone)}
+
+.eyebrow{font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;color:var(--umber);font-weight:500}
+
+/* Intro */
+/* Hero: a deep umber band so the opening reads as the cover of the catalogue */
+.hero{background:radial-gradient(90% 120% at 78% 40%, var(--hero-glow) 0%, var(--hero-bg) 62%);color:var(--hero-fg);overflow:hidden}
+.hero-in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:clamp(24px,4vw,56px);padding-block:clamp(48px,7vw,96px)}
+.hero-copy{display:grid;gap:22px;min-width:0}
+.hero .eyebrow{color:var(--hero-accent);font-size:.8rem;letter-spacing:.26em;display:flex;align-items:center;gap:14px}
+.hero .eyebrow::before{content:"";width:36px;height:1px;background:currentColor}
+.hero h1{font-family:var(--display);font-weight:400;font-size:clamp(3rem,7.4vw,6.2rem);line-height:.98;margin:0;letter-spacing:-.015em;text-wrap:balance;max-width:12ch}
+.hero h1 em{font-style:italic;color:var(--hero-accent)}
+.mark-nz{font-family:var(--body);font-size:.62rem;font-weight:500;letter-spacing:.24em;color:var(--umber);vertical-align:.35em;margin-left:4px}
+.hero .mission{display:block;font-weight:400;color:var(--hero-fg);font-size:1.18rem;margin-bottom:6px}
+.hero .scripture{font-family:var(--display);font-style:italic;font-size:1.25rem;color:var(--hero-accent)}
+.hero .scripture span{font-family:var(--body);font-style:normal;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--hero-muted);margin-left:8px;white-space:nowrap}
+.hero p{max-width:44ch;color:var(--hero-muted);margin:0;font-size:1.12rem}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:6px}
+.btn-hero{appearance:none;border:0;cursor:pointer;background:var(--hero-fg);color:var(--hero-bg);font:500 .8rem/1 var(--body);letter-spacing:.2em;text-transform:uppercase;padding:18px 26px;transition:background .2s}
+.btn-hero:hover{background:var(--hero-accent)}
+.btn-hero:focus-visible{outline:2px solid var(--hero-accent);outline-offset:3px}
+.hero-note{font-size:.85rem;color:var(--hero-muted);display:flex;align-items:center;gap:10px}
+.hero-note b{font-weight:500;color:var(--hero-fg)}
+.hero-art{position:relative;display:flex;align-items:flex-end;justify-content:center;min-width:0;height:clamp(300px,40vw,500px)}
+.hero-art img{position:relative;height:100%;width:auto;max-width:62%;object-fit:contain;filter:drop-shadow(0 24px 30px rgba(0,0,0,.45))}
+.hero-art img + img{height:78%;max-width:46%;margin-left:-10%}
+@media (max-width:820px){.hero-in{grid-template-columns:minmax(0,1fr)}.hero-art{height:clamp(240px,62vw,380px)}}
+@media (max-width:520px){.hero .eyebrow{font-size:.68rem;letter-spacing:.18em}.hero .eyebrow::before{display:none}}
+.facts{background:var(--sand);border-bottom:1px solid var(--rule)}
+.facts-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:22px}
+.fact{display:grid;gap:6px;padding:4px clamp(14px,2.4vw,32px);border-left:1px solid var(--sand-deep);min-width:0}
+.fact:first-child{border-left:0;padding-left:0}
+.fact-k{font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--umber);font-weight:500}
+.fact-v{margin:0;font-size:.95rem;line-height:1.5}
+.fact-v b{font-weight:500}
+.fact-v span{color:var(--stone)}
+@media (max-width:760px){.facts-in{grid-template-columns:minmax(0,1fr);gap:14px}.fact{border-left:0;padding:0 0 14px;border-bottom:1px solid var(--sand-deep)}.fact:last-child{border-bottom:0;padding-bottom:0}}
+.base-why{border-bottom:1px solid var(--rule)}
+.base-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(28px,5vw,72px);align-items:center;padding-block:clamp(44px,6vw,80px)}
+.base-lead{display:grid;gap:16px;min-width:0}
+.base-lead h2{font-family:var(--display);font-weight:400;font-size:clamp(2.2rem,4.6vw,3.6rem);line-height:1.02;margin:0;text-wrap:balance}
+.base-lead h2 em{font-style:italic;color:var(--umber)}
+.base-lead p{margin:0;color:var(--stone);font-size:1.05rem;max-width:46ch}
+.base-list{list-style:none;margin:0;padding:0;display:grid;border-bottom:1px solid var(--rule)}
+.base-list li{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:6px 28px;align-items:baseline;padding:20px 0;border-top:1px solid var(--rule);min-width:0}
+.base-list b{font-family:var(--display);font-weight:500;font-size:1.4rem;line-height:1.2}
+.base-list span{color:var(--stone);font-size:.95rem}
+.base-note{margin:0;padding:12px 16px;background:var(--sand);font-size:.92rem;color:var(--ink)}
+.base-note b{font-weight:500}
+@media (max-width:820px){.base-in{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.base-list li{grid-template-columns:minmax(0,1fr)}}
+.collection-start{padding-top:clamp(24px,4vw,40px)}
+
+/* Catalogue grid */
+.grid-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--rule);padding-block:18px}
+.grid-head h2{margin:0;font-family:var(--body);font-size:.72rem}
+.grid-head span:last-child{font-size:.8rem;color:var(--stone);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(28px,4vw,56px);padding-bottom:clamp(48px,7vw,88px)}
+.grid:has(> .card:only-child){grid-template-columns:minmax(0,420px)}
+.card{display:grid;gap:14px;text-decoration:none;color:inherit;min-width:0}
+.card .plinth{aspect-ratio:4/5}
+.card .plinth img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.card:hover .plinth img{transform:translateY(-6px) scale(1.02)}
+.card-meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.card h3{font-family:var(--display);font-weight:500;font-size:1.45rem;line-height:1.15;margin:0}
+.card .cprice{font-family:var(--display);font-size:1.65rem;font-weight:500;white-space:nowrap;display:flex;gap:8px;align-items:baseline}
+.card .cprice s{font-size:1.2rem;color:var(--stone);font-weight:400}
+.tag{position:absolute;top:14px;right:14px;z-index:2;background:var(--umber);color:var(--paper);font:500 .66rem/1 var(--body);letter-spacing:.2em;text-transform:uppercase;padding:8px 10px}
+.price-block{display:grid;gap:6px}
+.price-note{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--umber);font-weight:500}
+.rrp{font-size:1.1rem;color:var(--stone);font-variant-numeric:tabular-nums}
+.rrp s{text-decoration-thickness:1px}
+.card .cview{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--ink);padding:15px 18px;font-size:.78rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);transition:background .2s,color .2s}
+.card .cview small{font-size:.7rem;font-weight:400;letter-spacing:.12em;color:var(--stone);transition:color .2s}
+.card:hover .cview,.card:focus-visible .cview{background:var(--ink);color:var(--paper)}
+.card:hover .cview small,.card:focus-visible .cview small{color:var(--sand-deep)}
+.card-meta{min-height:2.6em}
+
+/* Shared plinth */
+.plinth{position:relative;max-width:100%;background:
+   radial-gradient(120% 70% at 50% 30%, color-mix(in srgb,var(--paper) 55%,var(--sand)) 0%, var(--sand) 55%, var(--sand-deep) 100%);
+  display:grid;place-items:center;overflow:hidden}
+.plinth::after{content:"";position:absolute;left:12%;right:12%;bottom:7%;height:5%;border-radius:50%;background:radial-gradient(closest-side,var(--shadow),transparent);filter:blur(6px)}
+.plinth img{position:relative;z-index:1;width:auto;height:auto;max-width:76%;max-height:84%;object-fit:contain}
+.plate-no{position:absolute;top:16px;left:18px;z-index:2;font-family:var(--display);font-style:italic;font-size:1.05rem;color:var(--stone)}
+
+/* Product page */
+.detail{padding-block:clamp(20px,3vw,32px) clamp(48px,7vw,88px)}
+.back{appearance:none;background:transparent;border:1px solid var(--ink);padding:14px 22px;cursor:pointer;font:500 .85rem/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink);display:inline-flex;gap:12px;align-items:center;transition:background .2s,color .2s}
+.back:hover{background:var(--ink);color:var(--paper)}
+.detail-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);margin-top:20px}
+.stage{align-self:start}
+.stage{display:grid;gap:14px;min-width:0}
+.stage .plinth{aspect-ratio:4/5}
+.stage .plinth img{transition:opacity .3s ease}
+.stage .plinth img.fade{opacity:0}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.thumb{appearance:none;border:1px solid transparent;background:var(--sand);padding:10px;cursor:pointer;aspect-ratio:1;min-width:0;min-height:0;overflow:hidden;display:block;transition:border-color .2s}
+.thumb img{display:block;width:100%;height:100%;object-fit:contain}
+.thumb[aria-pressed="true"]{border-color:var(--umber)}
+.thumb:hover{border-color:var(--sand-deep)}
+.count{font-size:.8rem;color:var(--stone);font-variant-numeric:tabular-nums}
+
+.info{display:flex;flex-direction:column;gap:28px;min-width:0;align-self:center}
+.info h2{font-family:var(--display);font-weight:500;font-size:clamp(2.2rem,4.4vw,3.4rem);line-height:1.05;margin:0;text-wrap:balance}
+.info h2:focus{outline:none}
+.lede{margin:0;color:var(--stone);font-size:1.05rem;max-width:44ch}
+.price{display:flex;align-items:baseline;gap:10px;font-family:var(--display);font-size:2.8rem;line-height:1.1;font-weight:500}
+.price small{font-family:var(--body);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--stone);font-weight:400}
+.specs{display:grid;grid-template-columns:auto 1fr;margin:0;border-top:1px solid var(--rule)}
+.specs dt,.specs dd{margin:0;padding:12px 0;border-bottom:1px solid var(--rule)}
+.specs dt{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--stone);padding-right:28px;line-height:1.6rem}
+.specs dd{line-height:1.6rem}
+.specs dd{font-variant-numeric:tabular-nums;text-align:right}
+.specs dd span{color:var(--stone)}
+.order{display:grid;gap:10px;padding:20px 22px;background:var(--sand)}
+.order p{margin:0;font-size:.95rem}
+.order p b{font-weight:500}
+.opt{border:0;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+.opt legend{padding:0;margin-bottom:8px;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;cursor:pointer}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-block;padding:9px 13px;border:1px solid var(--sand-deep);background:var(--paper);font-size:.88rem;transition:border-color .2s,background .2s,color .2s}
+.chip:hover span{border-color:var(--stone)}
+.chip input:disabled + span{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.chip:has(input:disabled){cursor:not-allowed}
+.chip input:checked + span{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip input:focus-visible + span{outline:2px solid var(--umber);outline-offset:2px}
+.total-row{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--sand-deep);padding-top:12px;margin-top:4px}
+.total-row span:first-child{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
+.total{font-family:var(--display);font-size:1.7rem;font-weight:500;font-variant-numeric:tabular-nums}
+.wa-btn{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--ink);color:var(--paper);text-decoration:none;font:500 .82rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;padding:18px 20px;transition:background .2s}
+.wa-btn:hover{background:var(--umber)}
+.wa-btn svg{width:20px;height:20px;fill:currentColor;flex:none}
+.stock{display:inline-flex;align-items:center;gap:9px;font-size:1.02rem;font-weight:500;letter-spacing:.02em}
+.stock i{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.stock.ok{color:var(--stone)}
+.stock.low{color:var(--umber)}
+.stock.out{color:var(--stone)}
+.tag-out{background:var(--stone)}
+.card.is-out .plinth img{opacity:.55;filter:grayscale(.4)}
+.price-block .stock{margin-top:6px}
+.wa-btn{border:0;cursor:pointer;width:100%}
+.wa-btn:disabled{opacity:.4;cursor:not-allowed}
+.qty-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qty-row > span{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--ink);background:var(--paper)}
+.stepper button{appearance:none;border:0;background:none;width:44px;height:44px;font-size:1.2rem;cursor:pointer;color:var(--ink)}
+.stepper button:hover{background:var(--sand)}
+.stepper output{min-width:34px;text-align:center;font-variant-numeric:tabular-nums;font-weight:500}
+.stepper.sm button{width:34px;height:34px;font-size:1rem}
+.wa-note a,.toast a{color:inherit;font-weight:500}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--paper);padding:14px 20px;font-size:.92rem;max-width:calc(100% - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast a{margin-left:10px;color:var(--hero-accent)}
+.btn-dark{appearance:none;border:0;cursor:pointer;background:var(--ink);color:var(--paper);font:500 .8rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;padding:16px 22px}
+.empty{display:grid;gap:16px;justify-items:start;padding-block:40px 80px;max-width:52ch}
+.empty h2,.co-title{font-family:var(--display);font-weight:500;font-size:clamp(2.2rem,4.4vw,3.2rem);line-height:1.05;margin:0}
+.empty p{margin:0;color:var(--stone)}
+.co-title{margin:14px 0 26px}
+.co-title:focus{outline:none}
+.co-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.co-main{display:grid;gap:34px;min-width:0}
+.co-sec{display:grid;gap:14px;min-width:0}
+.co-sec h3,.summary h3{display:flex;align-items:center;gap:12px;margin:0;font-family:var(--display);font-weight:500;font-size:1.55rem}
+.co-sec h3 span,.summary h3 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--paper);font:500 .8rem/1 var(--body)}
+.lines{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.line{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.line-img{display:block;width:76px;height:76px;background:var(--sand);padding:6px;overflow:hidden}
+.line-img img{display:block;width:100%;height:100%;object-fit:contain}
+.line-info{display:grid;gap:4px;min-width:0}
+.line-name{font-family:var(--display);font-size:1.25rem;font-weight:500;color:inherit;text-decoration:none;line-height:1.2}
+.line-unit{font-size:.85rem;color:var(--stone)}
+.line-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:4px}
+.remove{appearance:none;border:0;background:none;padding:6px 0;cursor:pointer;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--stone);text-decoration:underline;text-underline-offset:3px}
+.remove:hover{color:var(--ink)}
+.line-total{font-family:var(--display);font-size:1.35rem;font-weight:500;font-variant-numeric:tabular-nums}
+.ship-opts{display:grid;gap:8px}
+.ship-opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--rule);background:var(--paper);cursor:pointer;transition:border-color .2s,background .2s}
+.ship-opt:hover{border-color:var(--stone)}
+.ship-opt:has(input:checked){border-color:var(--ink);background:var(--sand)}
+.ship-opt input{accent-color:var(--umber);width:18px;height:18px;margin:0}
+.so-body{display:grid;gap:2px;min-width:0}
+.so-body b{font-weight:500}
+.so-body small{font-size:.82rem;color:var(--stone)}
+.so-cost{font-family:var(--display);font-size:1.25rem;font-weight:500;white-space:nowrap}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.field{display:grid;gap:6px;min-width:0}
+.field.wide{grid-column:1 / -1}
+.field label{font-size:.85rem;font-weight:500}
+.field label abbr{color:var(--umber);text-decoration:none}
+.field label em{font-style:normal;font-weight:300;color:var(--stone)}
+.field input,.field textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--paper);border:1px solid var(--sand-deep);padding:12px 14px;width:100%;border-radius:0}
+.field textarea{resize:vertical}
+.field input:focus,.field textarea:focus{outline:2px solid var(--umber);outline-offset:0;border-color:var(--umber)}
+.field [aria-invalid="true"]{border-color:#B3261E;outline-color:#B3261E}
+.err{font-size:.82rem;color:#B3261E;min-height:0}
+.err:empty{display:none}
+.addr-head{margin:20px 0 10px;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
+.pickup-note{margin:6px 0 0;padding:14px 16px;background:var(--sand);font-size:.92rem}
+.co-side{position:sticky;top:calc(84px + env(safe-area-inset-top,0px));min-width:0}
+.summary{display:grid;gap:16px;padding:24px;background:var(--sand)}
+.pay-hint{margin:0;font-size:.85rem;color:var(--stone)}
+.sum{display:grid;grid-template-columns:1fr auto;margin:0;border-top:1px solid var(--sand-deep)}
+.sum dt,.sum dd{margin:0;padding:10px 0;border-bottom:1px solid var(--sand-deep)}
+.sum dt small{color:var(--stone);font-size:.82rem}
+.sum dd{text-align:right;font-variant-numeric:tabular-nums}
+.sum .saving{color:var(--umber)}
+.sum-total{display:flex;justify-content:space-between;align-items:baseline}
+.sum-total span:first-child{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
+#sum-total{font-family:var(--display);font-size:2rem;font-weight:500;font-variant-numeric:tabular-nums}
+.copy-order{appearance:none;background:transparent;border:1px solid var(--ink);color:var(--ink);font:500 .74rem/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:14px;cursor:pointer}
+.copy-order:hover{background:var(--paper)}
+a.copy-order{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;text-align:center}
+.copy-order svg{width:18px;height:18px;flex:none}
+.email-alt{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 8px;font-size:.82rem;color:var(--stone);text-align:center;border-top:1px solid var(--sand-deep);padding-top:12px}
+.email-addr{color:var(--ink);font-weight:500;user-select:all;overflow-wrap:anywhere}
+.link-btn{appearance:none;border:0;background:none;padding:2px 0;cursor:pointer;font:500 .82rem var(--body);color:var(--umber);text-decoration:underline;text-underline-offset:3px}
+.form-err{margin:0;padding:12px 14px;background:#F6DEDB;color:#7A1A13;font-size:.9rem}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .form-err{background:#3A1E1B;color:#F2B8B2}}
+:root[data-theme="dark"] .form-err{background:#3A1E1B;color:#F2B8B2}
+@media (max-width:860px){.co-grid{grid-template-columns:minmax(0,1fr)}.co-side{position:static}}
+@media (max-width:520px){.fields{grid-template-columns:minmax(0,1fr)}.line{grid-template-columns:64px minmax(0,1fr)}.line-img{width:64px;height:64px}.line-total{grid-column:2}.cart-link{padding:9px 11px;letter-spacing:.1em}}
+.wa-note{font-size:.82rem!important;color:var(--stone);text-align:center}
+.or-line{border-top:1px solid var(--sand-deep);padding-top:14px;margin-top:4px!important}
+.ship{display:grid;gap:10px}
+.ship .label{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--stone)}
+.ship-list{display:grid;grid-template-columns:1fr auto;margin:0;border-top:1px solid var(--rule)}
+.ship-list dt,.ship-list dd{margin:0;padding:11px 0;border-bottom:1px solid var(--rule);line-height:1.4}
+.ship-list dt small{display:block;font-size:.8rem;color:var(--stone)}
+.ship-list dd{text-align:right;font-family:var(--display);font-size:1.25rem;font-weight:500;font-variant-numeric:tabular-nums;align-self:stretch;display:flex;align-items:center;justify-content:flex-end}
+.ship-list dd.free{color:var(--umber)}
+.ship-list dd small,.so-cost small{display:block;font-family:var(--body);font-size:.72rem;font-weight:400;color:var(--stone);text-align:right;letter-spacing:.02em}
+.ship-list dd{flex-direction:column;align-items:flex-end;justify-content:center}
+.pay-list dd{font-family:var(--body);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;font-weight:500;color:var(--stone)}
+.pay-list dt small{max-width:34ch}
+.ship-note{margin:0;font-size:.82rem;color:var(--stone)}
+.order .label{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--stone)}
+.phone-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.phone{font-family:var(--display);font-size:1.6rem;font-weight:500;user-select:all;letter-spacing:.02em}
+.copy{appearance:none;border:1px solid var(--ink);background:transparent;font:500 .72rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;padding:10px 14px;cursor:pointer;transition:background .2s,color .2s}
+.copy:hover{background:var(--ink);color:var(--paper)}
+
+footer{border-top:1px solid var(--rule)}
+footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:.8rem;color:var(--stone)}
+
+@media (max-width:820px){
+  .detail-body{grid-template-columns:minmax(0,1fr)}
+  .mast-meta{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+
+<header class="mast">
+  <div class="wrap">
+    <a class="mark" href="#">Holy Places <span class="mark-nz">NZ</span></a>
+    <a class="cart-link" href="#cart" id="cart-link" aria-label="Cart, 0 items">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7zm3 0a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      Cart <span class="cart-count" id="cart-count">0</span>
+    </a>
+  </div>
+</header>
+
+<div id="list-view">
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <span class="eyebrow">3D printed in Aotearoa New Zealand</span>
+        <h1>Sacred places, <em>made to hold.</em></h1>
+        <p><b class="mission">Products that help us focus on holiness to the Lord.</b> Detailed temple models and figures for your home, your office, or a meaningful gift.</p>
+        <p class="scripture">“Stand ye in holy places, and be not moved.” <span>D&amp;C 87:8</span></p>
+        <div class="hero-actions">
+          <button class="btn-hero" type="button" id="shop-btn">View the collection</button>
+          <span class="hero-note"><b id="hero-sale">Christmas special until 25 December</b><span id="hero-sale-sep"> · </span>Shipping NZ-wide &amp; overseas · PayPal accepted</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <img src="img/hamilton-1.webp" alt="">
+        <img src="img/jesus-white-1.webp" alt="">
+      </div>
+    </div>
+  </section>
+  <section class="facts" aria-label="Payment, shipping and ordering">
+    <div class="wrap facts-in">
+      <div class="fact">
+        <span class="fact-k">Payment</span>
+        <p class="fact-v">Bank transfer <span>(NZ)</span> · Cash <span>(on pick-up)</span><br><b>PayPal</b> <span>· worldwide, card accepted</span></p>
+      </div>
+      <div class="fact">
+        <span class="fact-k">Shipping</span>
+        <p class="fact-v">Free pick-up in Pukekohe<br><span>Shipping per piece:</span> Auckland $15 · NZ $20 · Overseas from $30</p>
+      </div>
+      <div class="fact">
+        <span class="fact-k">To order</span>
+        <p class="fact-v">Add pieces to your cart and check out<br><span>Questions?</span> Pasitaua Haufano · 027 300 2253</p>
+      </div>
+    </div>
+  </section>
+  <section class="base-why" aria-labelledby="base-title">
+    <div class="wrap base-in">
+      <div class="base-lead">
+        <span class="eyebrow">Why every piece stands on a base</span>
+        <h2 id="base-title">Set apart, <em>and lifted up.</em></h2>
+        <p>Every Holy Places temple and figure is mounted on its own base. Raising each piece above the everyday is a quiet reminder to keep holy things in a higher place, in our homes and in our hearts.</p>
+      </div>
+      <ul class="base-list">
+        <li><b>Stable and safe</b><span>A wide, solid base keeps each piece steady on a shelf, a mantel or in a busy foyer.</span></li>
+        <li><b>Protects the details</b><span>You lift it by the base, not the spire or the figure, so the fine details stay safe for years to come.</span></li>
+        <li><b>Beautifully presented</b><span>The base frames each piece like a display, ready to set out at home or give as a gift.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="wrap collection-start" id="collection">
+    <div id="groups"></div>
+  </section>
+</div>
+
+<div id="detail-view" hidden>
+  <section class="wrap detail" id="detail"></section>
+</div>
+
+<div id="cart-view" hidden>
+  <section class="wrap detail" id="cart"></section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<footer>
+  <div class="wrap">
+    <span>Holy Places NZ · Free pick-up in Pukekohe · Shipping NZ-wide &amp; overseas</span>
+    <span>All prices in NZD</span>
+  </div>
+</footer>
+
+<script src="products.js"></script>
+<script>
+// Catalogue data. Add a new object here for each product. The first image is the catalogue photo.
+// Product list lives in products.js so prices and stock can be updated on their own.
+const ORDER_PHONE = "027 300 2253";
+const ORDER_NAME = "Pasitaua Haufano";
+// Shipping options. Charged PER PIECE: amount × number of pieces in the order.
+const SHIPPING = [
+  { id: "pickup",   where: "Free pick-up",            sub: "Collect from Pukekohe, New Zealand",          cost: "Free",     amount: 0,  free: true, pickup: true },
+  { id: "auckland", where: "Ship within Auckland",    sub: "Shipped to any Auckland address",             cost: "$15",      amount: 15 },
+  { id: "nz",       where: "Ship to rest of NZ",      sub: "Shipped anywhere else in New Zealand",        cost: "$20",      amount: 20 },
+  { id: "overseas", where: "Ship overseas",           sub: "International shipping, confirmed when you order", cost: "From $30", amount: 30, from: true, overseas: true }
+];
+const WHATSAPP = "64273002253"; // 027 300 2253 in international format
+const ORDER_EMAIL = "pasitauah@gmail.com";
+const PAYMENTS = ["Bank transfer", "PayPal", "Cash"]; // Cash is only offered with free pick-up
+
+const nzd = n => n == null ? "Price on request" : "$" + n.toLocaleString("en-NZ");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+// Special prices run until the end of 25 December 2026, New Zealand time (NZDT, UTC+13).
+// After that, full prices show automatically.
+const SALE_ENDS = new Date("2026-12-26T00:00:00+13:00");
+const SALE_LABEL = "Special until 25 Dec";
+const saleLive = () => Date.now() < SALE_ENDS.getTime();
+const onSale = p => saleLive() && p.salePrice != null && p.price != null && p.salePrice < p.price;
+const nowPrice = p => onSale(p) ? p.salePrice : p.price;
+const stockText = p => p.stock == null ? "" : p.stock <= 0 ? "Out of stock" : p.stock <= 3 ? `Only ${p.stock} left` : `${p.stock} in stock`;
+const stockClass = p => p.stock == null ? "" : p.stock <= 0 ? "out" : p.stock <= 3 ? "low" : "ok";
+const no = i => "No. " + String(i + 1).padStart(2, "0");
+
+// Catalogue grid: one photo per piece, grouped by category
+const GROUP_NAMES = { "Temple model": "Temples", "Figure": "Figures", "Key tags": "Key tags" };
+const card = (p, i) => `
+  <a class="card${p.stock === 0 ? " is-out" : ""}" href="#${p.id}" aria-label="${esc(p.name)}, ${onSale(p) ? `Christmas special ${nzd(p.salePrice)} until 25 December, full price ${nzd(p.price)}` : nzd(p.price)}. View all photos and details">
+    <div class="plinth">
+      <span class="plate-no">${no(i)}</span>
+      ${p.stock === 0 ? `<span class="tag tag-out">Out of stock</span>` : onSale(p) ? `<span class="tag">${SALE_LABEL}</span>` : ""}
+      <img src="${esc(p.images[0].src)}" alt="${esc(p.images[0].alt)}">
+    </div>
+    <div class="card-meta"><h3>${esc(p.name)}</h3><span class="cprice">${onSale(p) ? `<s aria-hidden="true">${nzd(p.price)}</s>` : ""}${nzd(nowPrice(p))}</span></div>
+    ${p.stock != null ? `<span class="stock ${stockClass(p)}"><i aria-hidden="true"></i>${stockText(p)}</span>` : ""}
+    <span class="cview">View details →<small>${p.images.length} photos</small></span>
+  </a>`;
+const cats = [...new Set(PRODUCTS.map(p => p.category))];
+document.getElementById("groups").innerHTML = cats.map(c => {
+  const items = PRODUCTS.map((p, i) => [p, i]).filter(([p]) => p.category === c);
+  return `<div class="grid-head"><h2 class="eyebrow">${esc(GROUP_NAMES[c] || c)}</h2><span>${items.length} ${items.length === 1 ? "piece" : "pieces"}</span></div>
+    <div class="grid">${items.map(([p, i]) => card(p, i)).join("")}</div>`;
+}).join("");
+
+// Product page
+const listView = document.getElementById("list-view");
+const detailView = document.getElementById("detail-view");
+const detail = document.getElementById("detail");
+
+function renderDetail(p, i){
+  const d = p.dims;
+  detail.innerHTML = `
+    <button class="back" type="button" id="back">← Full collection</button>
+    <div class="detail-body">
+      <div class="stage">
+        <div class="plinth">
+          <span class="plate-no">${no(i)}</span>
+          <img class="main-img" src="${esc(p.images[0].src)}" alt="${esc(p.images[0].alt)}">
+        </div>
+        <div class="thumbs" role="group" aria-label="Choose a view" ${p.images.length > 1 ? "" : "hidden"}>
+          ${p.images.map((im, k) => `
+            <button class="thumb" type="button" aria-pressed="${k === 0}" data-k="${k}" aria-label="${esc(im.alt)}">
+              <img src="${esc(im.src)}" alt="">
+            </button>`).join("")}
+        </div>
+        <span class="count" id="img-count">1 of ${p.images.length}</span>
+      </div>
+      <div class="info">
+        <span class="eyebrow">${esc(p.category)} · ${no(i)}</span>
+        <h2>${esc(p.name)}</h2>
+        <p class="lede">${esc(p.description)}</p>
+        ${p.base === false ? "" : `<p class="base-note"><b>Mounted on its own base</b> · stable, protected and set apart.</p>`}
+        <div class="price-block">
+          ${onSale(p) ? `<span class="price-note">Christmas special · until 25 December</span>` : ""}
+          <div class="price">${nzd(nowPrice(p))}${p.price == null ? "" : " <small>NZD</small>"}</div>
+          ${onSale(p) ? `<span class="rrp">Full price <s>${nzd(p.price)}</s> · Save ${nzd(p.price - p.salePrice)}</span>` : ""}
+          ${p.stock != null ? `<span class="stock ${stockClass(p)}"><i aria-hidden="true"></i>${stockText(p)}</span>` : ""}
+        </div>
+        <dl class="specs">
+          <dt>Width</dt><dd>${d.width} mm</dd>
+          <dt>Length</dt><dd>${d.length} mm</dd>
+          ${d.thickness != null ? `<dt>Thickness</dt><dd>${d.thickness} mm</dd>` : `<dt>Height</dt><dd>${d.height} mm</dd>`}
+          <dt>Overall</dt><dd><span>${d.width/10} × ${d.length/10} × ${(d.thickness ?? d.height)/10} cm</span></dd>
+          <dt>Finish</dt><dd>${esc(p.material)}</dd>
+        </dl>
+        <div class="ship">
+          <span class="label">Shipping &amp; pick-up</span>
+          <dl class="ship-list">
+            ${(p.shipping || SHIPPING).map(r => `<dt>${esc(r.where)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</dt><dd${r.free ? ' class="free"' : ""}>${esc(r.cost)}${r.free ? "" : "<small>per piece</small>"}</dd>`).join("")}
+          </dl>
+          <p class="ship-note">Shipping is charged per piece. Shipping prices may vary.</p>
+        </div>
+        <div class="ship">
+          <span class="label">Payment</span>
+          <dl class="ship-list pay-list">
+            <dt>Bank transfer<small>New Zealand customers</small></dt><dd>NZ</dd>
+            <dt>PayPal<small>Overseas customers, or pay by card. We'll send you a secure PayPal invoice.</small></dt><dd class="free">Worldwide</dd>
+            <dt>Cash<small>Pay when you collect your order in Pukekohe.</small></dt><dd>Pick-up</dd>
+          </dl>
+        </div>
+        <div class="order">
+          <span class="label">Order this piece</span>
+          <div class="qty-row" ${p.stock === 0 || p.price == null ? "hidden" : ""}>
+            <span>Quantity</span>
+            <div class="stepper" role="group" aria-label="Quantity">
+              <button type="button" class="step" data-d="-1" aria-label="Decrease quantity">−</button>
+              <output id="qty" aria-live="polite">1</output>
+              <button type="button" class="step" data-d="1" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <button class="wa-btn" type="button" id="add-btn" ${p.stock === 0 || p.price == null ? "disabled" : ""}>${p.stock === 0 ? "Out of stock" : p.price == null ? "Price coming soon" : `Add to cart · <span id="add-price"></span>`}</button>
+          <p class="wa-note" id="add-note">${p.stock === 0 ? "This piece is out of stock right now. Call us below to find out when it's back." : p.price == null ? "Ordering opens soon. Call us below to order now." : "Add as many pieces as you like, then check out from your cart."}</p>
+          <p class="or-line">Questions about this piece? Call <b>${ORDER_NAME}</b>:</p>
+          <div class="phone-row">
+            <span class="phone">${ORDER_PHONE}</span>
+            <button class="copy" type="button">Copy number</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById("back").addEventListener("click", () => { location.hash = ""; });
+
+  const mainImg = detail.querySelector(".main-img");
+  const countEl = document.getElementById("img-count");
+  detail.querySelectorAll(".thumb").forEach(btn => btn.addEventListener("click", () => {
+    const k = +btn.dataset.k, im = p.images[k];
+    detail.querySelectorAll(".thumb").forEach(b => b.setAttribute("aria-pressed", b === btn));
+    countEl.textContent = (k + 1) + " of " + p.images.length;
+    mainImg.classList.add("fade");
+    setTimeout(() => { mainImg.src = im.src; mainImg.alt = im.alt; mainImg.classList.remove("fade"); }, 160);
+  }));
+
+  // Quantity + add to cart
+  let qty = 1;
+  const qtyEl = document.getElementById("qty");
+  const addPrice = document.getElementById("add-price");
+  const showQty = () => { qtyEl.textContent = qty; if (addPrice) addPrice.textContent = nzd(nowPrice(p) * qty); };
+  detail.querySelectorAll(".step").forEach(b => b.addEventListener("click", () => {
+    qty = Math.min(Math.max(1, maxQty(p)), Math.max(1, qty + +b.dataset.d)); showQty();
+  }));
+  showQty();
+  document.getElementById("add-btn").addEventListener("click", () => {
+    const added = addToCart(p.id, qty);
+    if (!added){
+      document.getElementById("add-note").innerHTML = `${maxQty(p) === 1 ? "Your cart already has the last one." : `Your cart already has all ${maxQty(p)} we have left.`} <a href="#cart">Go to checkout →</a>`;
+      toast(maxQty(p) === 1 ? "That's the last one – it's already in your cart" : `Only ${maxQty(p)} left – your cart already has them all`, true);
+    } else {
+      document.getElementById("add-note").innerHTML = `Added to your cart. <a href="#cart">Go to checkout →</a>`;
+      toast(`${added} × ${p.name} added to your cart${added < qty ? ` (only ${maxQty(p)} left)` : ""}`, true);
+    }
+    qty = 1; showQty();
+  });
+
+  const copyBtn = detail.querySelector(".copy");
+  copyBtn.addEventListener("click", () => {
+    const done = () => { copyBtn.textContent = "Copied"; setTimeout(() => copyBtn.textContent = "Copy number", 1800); };
+    const fallback = () => {
+      const r = document.createRange(); r.selectNodeContents(detail.querySelector(".phone"));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    };
+    try { navigator.clipboard.writeText(ORDER_PHONE.replace(/\s/g, "")).then(done, fallback); } catch (e) { fallback(); }
+  });
+}
+
+// ---------- Cart ----------
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const findP = id => PRODUCTS.find(p => p.id === id);
+const maxQty = p => p.price == null ? 0 : p.stock == null ? 20 : Math.max(0, Math.min(20, p.stock));
+let cart = store.get("tc-cart", []).filter(l => PRODUCTS.some(p => p.id === l.id) && l.qty > 0)
+  .map(l => ({ ...l, qty: Math.min(l.qty, maxQty(findP(l.id))) })).filter(l => l.qty > 0);
+const cartCount = () => cart.reduce((n, l) => n + l.qty, 0);
+const shipTotal = sh => sh.amount * cartCount();
+const shipLabel = sh => sh.pickup ? "Free" : `${sh.from ? "From " : ""}${nzd(shipTotal(sh))}`;
+const subtotal = () => cart.reduce((t, l) => t + nowPrice(findP(l.id)) * l.qty, 0);
+function saveCart(){
+  store.set("tc-cart", cart);
+  const n = cartCount();
+  document.getElementById("cart-count").textContent = n;
+  document.getElementById("cart-link").setAttribute("aria-label", `Cart, ${n} ${n === 1 ? "item" : "items"}`);
+  document.getElementById("cart-link").classList.toggle("has", n > 0);
+}
+function addToCart(id, q){
+  const line = cart.find(l => l.id === id);
+  const cap = maxQty(findP(id)); if (cap <= 0) return 0;
+  const before = line ? line.qty : 0;
+  if (line) line.qty = Math.min(cap, line.qty + q); else cart.push({ id, qty: Math.min(cap, q) });
+  const added = Math.min(cap, before + q) - before;
+  saveCart();
+  return added;
+}
+let toastTimer;
+function toast(msg, withLink){
+  const t = document.getElementById("toast");
+  t.innerHTML = esc(msg) + (withLink ? ` <a href="#cart">View cart</a>` : "");
+  t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
+}
+
+// ---------- Checkout ----------
+const cartEl = document.getElementById("cart");
+const form = store.get("tc-form", { ship: "pickup", pay: "Bank transfer", name: "", phone: "", email: "", street: "", suburb: "", city: "", postcode: "", country: "New Zealand", notes: "" });
+if (!SHIPPING.some(r => r.id === form.ship)) form.ship = "pickup";
+const field = (id, label, opts = {}) => `
+  <div class="field ${opts.wide ? "wide" : ""}" data-f="${id}">
+    <label for="co-${id}">${label}${opts.req ? ` <abbr title="required">*</abbr>` : ` <em>(optional)</em>`}</label>
+    ${opts.area ? `<textarea id="co-${id}" rows="2" autocomplete="${opts.ac || "off"}">${esc(form[id] || "")}</textarea>`
+                : `<input id="co-${id}" type="${opts.type || "text"}" autocomplete="${opts.ac || "off"}" value="${esc(form[id] || "")}">`}
+    <span class="err" id="err-${id}"></span>
+  </div>`;
+
+function renderCart(){
+  if (!cart.length){
+    cartEl.innerHTML = `
+      <button class="back" type="button" id="cart-back">← Keep shopping</button>
+      <div class="empty">
+        <h2>Your cart is empty</h2>
+        <p>Open any temple or figure and tap <b>Add to cart</b>. You can add as many pieces as you like, then check out here.</p>
+        <button class="btn-dark" type="button" id="empty-shop">Browse the collection</button>
+      </div>`;
+    document.getElementById("cart-back").onclick = () => { location.hash = ""; };
+    document.getElementById("empty-shop").onclick = () => { location.hash = ""; setTimeout(() => document.getElementById("collection").scrollIntoView(), 0); };
+    return;
+  }
+  cartEl.innerHTML = `
+    <button class="back" type="button" id="cart-back">← Keep shopping</button>
+    <h2 class="co-title" tabindex="-1">Checkout</h2>
+    <div class="co-grid">
+      <div class="co-main">
+        <section class="co-sec">
+          <h3><span>1</span> Your pieces</h3>
+          <ul class="lines">
+            ${cart.map(l => { const p = findP(l.id); return `
+              <li class="line">
+                <a class="line-img" href="#${p.id}"><img src="${esc(p.images[0].src)}" alt=""></a>
+                <div class="line-info">
+                  <a class="line-name" href="#${p.id}">${esc(p.name)}</a>
+                  <span class="line-unit">${nzd(nowPrice(p))} each</span>
+                  <div class="line-actions">
+                    <div class="stepper sm" role="group" aria-label="Quantity of ${esc(p.name)}">
+                      <button type="button" data-id="${p.id}" data-d="-1" aria-label="Decrease quantity">−</button>
+                      <output>${l.qty}</output>
+                      <button type="button" data-id="${p.id}" data-d="1" aria-label="Increase quantity">+</button>
+                    </div>
+                    <button type="button" class="remove" data-rm="${p.id}">Remove</button>
+                  </div>
+                </div>
+                <span class="line-total">${nzd(nowPrice(p) * l.qty)}</span>
+              </li>`; }).join("")}
+          </ul>
+        </section>
+
+        <section class="co-sec">
+          <h3><span>2</span> Shipping</h3>
+          <div class="ship-opts" role="radiogroup" aria-label="Shipping">
+            ${SHIPPING.map(r => `
+              <label class="ship-opt">
+                <input type="radio" name="co-ship" value="${r.id}" ${form.ship === r.id ? "checked" : ""}>
+                <span class="so-body"><b>${esc(r.where)}</b><small>${esc(r.sub)}</small></span>
+                <span class="so-cost">${esc(r.cost)}${r.free ? "" : "<small>per piece</small>"}</span>
+              </label>`).join("")}
+          </div>
+          <p class="ship-note">Shipping is charged per piece. Shipping prices may vary; we'll confirm before you pay.</p>
+        </section>
+
+        <section class="co-sec">
+          <h3><span>3</span> Your details</h3>
+          <div class="fields">
+            ${field("name", "Full name", { req: true, wide: true, ac: "name" })}
+            ${field("phone", "Phone", { req: true, type: "tel", ac: "tel" })}
+            ${field("email", "Email", { req: true, type: "email", ac: "email" })}
+          </div>
+          <div id="addr-block">
+            <p class="addr-head">Shipping address</p>
+            <div class="fields">
+              ${field("street", "Street address", { req: true, wide: true, ac: "street-address" })}
+              ${field("suburb", "Suburb", { ac: "address-level3" })}
+              ${field("city", "Town / city", { req: true, ac: "address-level2" })}
+              ${field("postcode", "Postcode", { req: true, ac: "postal-code" })}
+              ${field("country", "Country", { req: true, ac: "country-name" })}
+            </div>
+          </div>
+          <p class="pickup-note" id="pickup-note">No address needed. We'll message you to arrange a pick-up time in Pukekohe.</p>
+          <div class="fields">${field("notes", "Notes for your order", { area: true, wide: true })}</div>
+        </section>
+      </div>
+
+      <aside class="co-side">
+        <div class="summary">
+          <h3><span>4</span> Payment &amp; total</h3>
+          <div class="chips" role="radiogroup" aria-label="Payment method">
+            ${PAYMENTS.map(m => `<label class="chip"><input type="radio" name="co-pay" value="${m}" ${form.pay === m ? "checked" : ""}><span>${m === "Cash" ? "Cash · pick-up only" : m}</span></label>`).join("")}
+          </div>
+          <p class="pay-hint" id="pay-hint"></p>
+          <dl class="sum">
+            <dt>Subtotal <small id="sum-count"></small></dt><dd id="sum-sub"></dd>
+            <dt id="sum-ship-l">Shipping</dt><dd id="sum-ship"></dd>
+            ${cart.some(l => onSale(findP(l.id))) ? `<dt class="saving">You save</dt><dd class="saving" id="sum-save"></dd>` : ""}
+          </dl>
+          <div class="sum-total"><span>Total</span><span id="sum-total"></span></div>
+          <a class="wa-btn" id="send-wa" href="#" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+            Send order on WhatsApp
+          </a>
+          <a class="copy-order" id="send-email" href="#">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            Send order via email
+          </a>
+          <p class="form-err" id="form-err" role="alert" hidden></p>
+          <p class="wa-note">Your full order is written out for you. Tap Send and we'll reply to confirm shipping and payment.</p>
+          <div class="email-alt">
+            <span>Email not opening? Copy your order and email it to</span>
+            <b class="email-addr">${ORDER_EMAIL}</b>
+            <button type="button" class="link-btn" id="copy-order">Copy order</button>
+          </div>
+        </div>
+      </aside>
+    </div>`;
+
+  document.getElementById("cart-back").onclick = () => { location.hash = ""; };
+  cartEl.querySelectorAll(".stepper.sm button").forEach(b => b.onclick = () => {
+    const l = cart.find(x => x.id === b.dataset.id);
+    l.qty = Math.min(maxQty(findP(l.id)), Math.max(1, l.qty + +b.dataset.d)); saveCart(); renderCart();
+  });
+  cartEl.querySelectorAll(".remove").forEach(b => b.onclick = () => {
+    cart = cart.filter(x => x.id !== b.dataset.rm); saveCart(); renderCart();
+    if (cart.length) toast("Removed from your cart");
+  });
+  cartEl.querySelectorAll('input[name="co-ship"], input[name="co-pay"]').forEach(r => r.onchange = updateCheckout);
+  cartEl.querySelectorAll(".field input, .field textarea").forEach(el => el.oninput = () => {
+    el.removeAttribute("aria-invalid"); document.getElementById("err-" + el.id.slice(3)).textContent = "";
+    updateCheckout();
+  });
+  document.getElementById("send-wa").onclick = e => { if (!validate()) e.preventDefault(); };
+  document.getElementById("send-email").onclick = e => { if (!validate()) e.preventDefault(); };
+  const copyBtn = document.getElementById("copy-order");
+  copyBtn.onclick = () => {
+    if (!validate()) return;
+    const msg = orderMessage();
+    const done = () => { copyBtn.textContent = "Copied"; setTimeout(() => copyBtn.textContent = "Copy order", 2500); };
+    try { navigator.clipboard.writeText(msg).then(done, () => toast("Couldn't copy automatically. Please use WhatsApp instead.")); }
+    catch (e) { toast("Couldn't copy automatically. Please use WhatsApp instead."); }
+  };
+  updateCheckout();
+}
+
+function readForm(){
+  form.ship = (cartEl.querySelector('input[name="co-ship"]:checked') || {}).value || "pickup";
+  form.pay = (cartEl.querySelector('input[name="co-pay"]:checked') || {}).value || PAYMENTS[0];
+  ["name","phone","email","street","suburb","city","postcode","country","notes"].forEach(k => {
+    const el = document.getElementById("co-" + k); if (el) form[k] = el.value.trim();
+  });
+  store.set("tc-form", form);
+}
+function shipOpt(){ return SHIPPING.find(r => r.id === form.ship) || SHIPPING[0]; }
+
+function updateCheckout(){
+  readForm();
+  const sh = shipOpt();
+  const sub = subtotal();
+  const save = cart.reduce((t, l) => { const p = findP(l.id); return t + (onSale(p) ? (p.price - p.salePrice) * l.qty : 0); }, 0);
+  document.getElementById("addr-block").hidden = !!sh.pickup;
+  document.getElementById("pickup-note").hidden = !sh.pickup;
+  const country = document.getElementById("co-country");
+  if (sh.overseas && country.value.trim().toLowerCase() === "new zealand") { country.value = ""; form.country = ""; }
+  if (!sh.overseas && !country.value.trim()) { country.value = "New Zealand"; form.country = "New Zealand"; }
+  const cashEl = cartEl.querySelector('input[name="co-pay"][value="Cash"]');
+  cashEl.disabled = !sh.pickup;
+  if (!sh.pickup && form.pay === "Cash") {
+    cartEl.querySelector('input[name="co-pay"][value="Bank transfer"]').checked = true;
+    form.pay = "Bank transfer"; store.set("tc-form", form);
+  }
+  document.getElementById("pay-hint").textContent =
+    form.pay === "PayPal" ? "We'll email you a secure PayPal invoice. Pay by card or PayPal." :
+    form.pay === "Cash" ? "Pay cash when you collect your order in Pukekohe. We'll message you to arrange a time." :
+    "We'll send you our bank details. Please use your name as the reference." + (sh.pickup ? "" : " Cash is available with free pick-up.");
+  const n = cartCount();
+  document.getElementById("sum-count").textContent = `(${n} ${n === 1 ? "piece" : "pieces"})`;
+  document.getElementById("sum-sub").textContent = nzd(sub);
+  document.getElementById("sum-ship").textContent = shipLabel(sh);
+  document.getElementById("sum-ship-l").innerHTML = sh.pickup ? "Pick-up" : `Shipping <small>(${n} × ${sh.from ? "from " : ""}${nzd(sh.amount)})</small>`;
+  const saveEl = document.getElementById("sum-save"); if (saveEl) saveEl.textContent = "−" + nzd(save);
+  document.getElementById("sum-total").textContent = (sh.from ? "From " : "") + nzd(sub + shipTotal(sh)) + " NZD";
+  const msg = orderMessage();
+  document.getElementById("send-wa").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
+  document.getElementById("send-email").href = "mailto:" + ORDER_EMAIL + "?subject=" + encodeURIComponent("Order – Holy Places NZ" + (form.name ? " – " + form.name : "")) + "&body=" + encodeURIComponent(msg);
+}
+
+function validate(){
+  readForm();
+  const sh = shipOpt();
+  const need = ["name", "phone", "email"];
+  if (!sh.pickup) need.push("street", "city", "postcode", "country");
+  const msgs = { name: "Please enter your full name.", street: "Please enter your street address.", city: "Please enter your town or city.",
+                 postcode: "Please enter your postcode.", country: "Please enter your country.", phone: "Please enter your phone number.", email: "Please enter your email address." };
+  let first = null;
+  need.forEach(k => {
+    const el = document.getElementById("co-" + k);
+    let bad = !form[k];
+    if (k === "name" && form.name && form.name.split(/\s+/).length < 2) { bad = true; msgs.name = "Please enter your first and last name."; }
+    if (k === "phone" && form.phone && form.phone.replace(/\D/g, "").length < 7) { bad = true; msgs.phone = "Please check your phone number."; }
+    if (k === "email" && form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { bad = true; msgs.email = "Please check your email address."; }
+    if (bad){ el.setAttribute("aria-invalid", "true"); document.getElementById("err-" + k).textContent = msgs[k]; first = first || el; }
+  });
+  const err = document.getElementById("form-err");
+  if (first){
+    err.hidden = false; err.textContent = "Please fill in the highlighted details before sending your order.";
+    first.focus(); first.scrollIntoView({ block: "center" });
+    return false;
+  }
+  err.hidden = true;
+  return true;
+}
+
+function orderMessage(){
+  const sh = shipOpt();
+  const lines = cart.map(l => { const p = findP(l.id), u = nowPrice(p);
+    return `• ${l.qty} × ${p.name} – ${nzd(u)}${l.qty > 1 ? ` each = ${nzd(u * l.qty)}` : ""}`; });
+  const addr = sh.pickup ? ["Pick-up: Pukekohe (please arrange a time)"] :
+    ["Shipping address:", form.street, [form.suburb, form.city].filter(Boolean).join(", ") + (form.postcode ? " " + form.postcode : ""), form.country].filter(Boolean);
+  return [
+    `Hi ${ORDER_NAME.split(" ")[0]}, I'd like to order from Holy Places NZ:`,
+    ``,
+    ...lines,
+    ``,
+    `Subtotal: ${nzd(subtotal())}`,
+    sh.pickup ? `Pick-up: Free (Pukekohe)` : `Shipping: ${sh.where} – ${cartCount()} × ${sh.from ? "from " : ""}${nzd(sh.amount)} = ${shipLabel(sh)}${sh.from ? " (please confirm)" : ""}`,
+    `Total: ${(sh.from ? "From " : "") + nzd(subtotal() + shipTotal(sh))} NZD`,
+    `Payment: ${form.pay}`,
+    ``,
+    `Full name: ${form.name}`,
+    form.phone ? `Phone: ${form.phone}` : null,
+    form.email ? `Email: ${form.email}` : null,
+    ...addr,
+    form.notes ? `` : null,
+    form.notes ? `Notes: ${form.notes}` : null
+  ].filter(x => x !== null).join("\n");
+}
+
+const cartView = document.getElementById("cart-view");
+let lastId = null;
+function route(){
+  const id = location.hash.slice(1);
+  const i = PRODUCTS.findIndex(p => p.id === id);
+  cartView.hidden = true;
+  if (id === "cart"){
+    document.getElementById("toast").hidden = true;
+    renderCart();
+    listView.hidden = true; detailView.hidden = true; cartView.hidden = false;
+    window.scrollTo(0, 0);
+    const t = cartEl.querySelector("h2"); if (t){ t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); }
+  } else if (i >= 0){
+    renderDetail(PRODUCTS[i], i);
+    listView.hidden = true; detailView.hidden = false;
+    window.scrollTo(0, 0);
+    lastId = id;
+    detail.querySelector("h2").setAttribute("tabindex", "-1");
+    detail.querySelector("h2").focus({ preventScroll: true });
+  } else {
+    detailView.hidden = true; listView.hidden = false;
+    if (lastId){
+      const card = document.querySelector(`.card[href="#${lastId}"]`);
+      if (card){ card.scrollIntoView({ block: "center" }); card.focus({ preventScroll: true }); }
+      lastId = null;
+    }
+  }
+}
+addEventListener("hashchange", route);
+if (!saleLive()) { document.getElementById("hero-sale").hidden = true; document.getElementById("hero-sale-sep").hidden = true; }
+saveCart();
+document.getElementById("shop-btn").addEventListener("click", () => {
+  document.getElementById("collection").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+});
+route();
+</script>
+
+
+</body>
+</html>
