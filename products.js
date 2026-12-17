@@ -83,6 +83,7 @@ var PRODUCTS = [
     description: "Five Auckland Temple key tags in a marble finish. Great to share with friends and family. Add one to each set of keys as a daily reminder to focus on the temple and an eternal perspective.",
     category: "Key tags",
     base: false,   // no display base
+    shipRates: { north: 9.60, south: 9.60 }, // NZ Post XS Economy $5.60 + $3 packaging + $1 printing
     material: "Marble",
     dims: { width: 43, length: 54, thickness: 4 }, // mm
     images: [

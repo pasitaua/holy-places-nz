@@ -9,4 +9,4 @@ The same catalogue also exists as a Claude page: https://claude.ai/artifact/1tPx
 - Prices, Christmas specials, stock and product details: `products.js`
 - Design, cart and checkout: `index.html`
 - Christmas specials end automatically after 25 Dec 2026 NZ time (`SALE_ENDS` in `index.html`).
-- Shipping is charged per piece; cash is pick-up only.
+- Shipping is charged per piece: NZ Post price + $3 packaging + $1 printing. North Island $16.90, South Island $29 (26x25x25 cm box), key tags $9.60 (XS bag, via `shipRates` in products.js). Overseas is quoted. Cash is pick-up only.

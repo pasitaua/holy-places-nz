@@ -349,7 +349,7 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
       </div>
       <div class="fact">
         <span class="fact-k">Shipping</span>
-        <p class="fact-v">Free pick-up in Pukekohe<br><span>Shipping per piece:</span> Auckland $15 · NZ $20 · Overseas from $30</p>
+        <p class="fact-v">Free pick-up in Pukekohe<br><span>Shipping per piece:</span> North Island $16.90 · South Island $29 · Key tags $9.60 · Overseas quoted</p>
       </div>
       <div class="fact">
         <span class="fact-k">To order</span>
@@ -401,11 +401,15 @@ const ORDER_PHONE = "027 300 2253";
 const ORDER_NAME = "Pasitaua Haufano";
 // Shipping options. Charged PER PIECE: amount × number of pieces in the order.
 const SHIPPING = [
-  { id: "pickup",   where: "Free pick-up",            sub: "Collect from Pukekohe, New Zealand",          cost: "Free",     amount: 0,  free: true, pickup: true },
-  { id: "auckland", where: "Ship within Auckland",    sub: "Shipped to any Auckland address",             cost: "$15",      amount: 15 },
-  { id: "nz",       where: "Ship to rest of NZ",      sub: "Shipped anywhere else in New Zealand",        cost: "$20",      amount: 20 },
-  { id: "overseas", where: "Ship overseas",           sub: "International shipping, confirmed when you order", cost: "From $30", amount: 30, from: true, overseas: true }
+  { id: "pickup",   where: "Free pick-up",                sub: "Collect from Pukekohe, New Zealand",                 amount: 0,  free: true, pickup: true },
+  { id: "north",    where: "Ship within the North Island", sub: "NZ Post courier, includes packaging",                amount: 16.90 },
+  { id: "south",    where: "Ship to the South Island",     sub: "NZ Post courier, includes packaging",                amount: 29.00 },
+  { id: "overseas", where: "Ship overseas",                sub: "Cost confirmed once we have your address",           quote: true, overseas: true }
 ];
+// NZ Post price + $3 packaging + $1 printing. A product can set its own rates with shipRates, e.g. { north: 9.60, south: 9.60 }.
+const money = n => "$" + (Number.isInteger(n) ? n.toLocaleString("en-NZ") : n.toFixed(2));
+const shipRate = (p, r) => r.pickup ? 0 : r.quote ? 0 : (p && p.shipRates && p.shipRates[r.id] != null ? p.shipRates[r.id] : r.amount);
+const shipCost = (p, r) => r.pickup ? "Free" : r.quote ? "Quoted" : money(shipRate(p, r));
 const WHATSAPP = "64273002253"; // 027 300 2253 in international format
 const ORDER_EMAIL = "pasitauah@gmail.com";
 const PAYMENTS = ["Bank transfer", "PayPal", "Cash"]; // Cash is only offered with free pick-up
@@ -487,9 +491,9 @@ function renderDetail(p, i){
         <div class="ship">
           <span class="label">Shipping &amp; pick-up</span>
           <dl class="ship-list">
-            ${(p.shipping || SHIPPING).map(r => `<dt>${esc(r.where)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</dt><dd${r.free ? ' class="free"' : ""}>${esc(r.cost)}${r.free ? "" : "<small>per piece</small>"}</dd>`).join("")}
+            ${(p.shipping || SHIPPING).map(r => `<dt>${esc(r.where)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</dt><dd${r.free ? ' class="free"' : ""}>${shipCost(p, r)}${r.free ? "" : r.quote ? "<small>after address</small>" : "<small>per piece</small>"}</dd>`).join("")}
           </dl>
-          <p class="ship-note">Shipping is charged per piece. Shipping prices may vary.</p>
+          <p class="ship-note">Shipping is charged per piece and includes packaging. Rural (RD) addresses add $6. Overseas shipping is quoted once we have your address.</p>
         </div>
         <div class="ship">
           <span class="label">Payment</span>
@@ -574,8 +578,8 @@ const maxQty = p => p.price == null ? 0 : p.stock == null ? 20 : Math.max(0, Mat
 let cart = store.get("tc-cart", []).filter(l => PRODUCTS.some(p => p.id === l.id) && l.qty > 0)
   .map(l => ({ ...l, qty: Math.min(l.qty, maxQty(findP(l.id))) })).filter(l => l.qty > 0);
 const cartCount = () => cart.reduce((n, l) => n + l.qty, 0);
-const shipTotal = sh => sh.amount * cartCount();
-const shipLabel = sh => sh.pickup ? "Free" : `${sh.from ? "From " : ""}${nzd(shipTotal(sh))}`;
+const shipTotal = sh => cart.reduce((t, l) => t + shipRate(findP(l.id), sh) * l.qty, 0);
+const shipLabel = sh => sh.pickup ? "Free" : sh.quote ? "To be confirmed" : money(shipTotal(sh));
 const subtotal = () => cart.reduce((t, l) => t + nowPrice(findP(l.id)) * l.qty, 0);
 function saveCart(){
   store.set("tc-cart", cart);
@@ -604,6 +608,7 @@ function toast(msg, withLink){
 // ---------- Checkout ----------
 const cartEl = document.getElementById("cart");
 const form = store.get("tc-form", { ship: "pickup", pay: "Bank transfer", name: "", phone: "", email: "", street: "", suburb: "", city: "", postcode: "", country: "New Zealand", notes: "" });
+if (form.ship === "auckland" || form.ship === "nz") form.ship = "north";
 if (!SHIPPING.some(r => r.id === form.ship)) form.ship = "pickup";
 const field = (id, label, opts = {}) => `
   <div class="field ${opts.wide ? "wide" : ""}" data-f="${id}">
@@ -661,10 +666,10 @@ function renderCart(){
               <label class="ship-opt">
                 <input type="radio" name="co-ship" value="${r.id}" ${form.ship === r.id ? "checked" : ""}>
                 <span class="so-body"><b>${esc(r.where)}</b><small>${esc(r.sub)}</small></span>
-                <span class="so-cost">${esc(r.cost)}${r.free ? "" : "<small>per piece</small>"}</span>
+                <span class="so-cost">${r.pickup ? "Free" : r.quote ? "Quoted" : money(cart.reduce((t, l) => t + shipRate(findP(l.id), r) * l.qty, 0))}${r.free ? "" : r.quote ? "<small>after address</small>" : "<small>for your order</small>"}</span>
               </label>`).join("")}
           </div>
-          <p class="ship-note">Shipping is charged per piece. Shipping prices may vary; we'll confirm before you pay.</p>
+          <p class="ship-note">Shipping is charged per piece and includes packaging. Rural (RD) addresses add $6, and overseas shipping is quoted. We'll confirm before you pay.</p>
         </section>
 
         <section class="co-sec">
@@ -782,9 +787,9 @@ function updateCheckout(){
   document.getElementById("sum-count").textContent = `(${n} ${n === 1 ? "piece" : "pieces"})`;
   document.getElementById("sum-sub").textContent = nzd(sub);
   document.getElementById("sum-ship").textContent = shipLabel(sh);
-  document.getElementById("sum-ship-l").innerHTML = sh.pickup ? "Pick-up" : `Shipping <small>(${n} × ${sh.from ? "from " : ""}${nzd(sh.amount)})</small>`;
+  document.getElementById("sum-ship-l").innerHTML = sh.pickup ? "Pick-up" : sh.quote ? `Shipping <small>(confirmed after address)</small>` : `Shipping <small>(${n} ${n === 1 ? "piece" : "pieces"})</small>`;
   const saveEl = document.getElementById("sum-save"); if (saveEl) saveEl.textContent = "−" + nzd(save);
-  document.getElementById("sum-total").textContent = (sh.from ? "From " : "") + nzd(sub + shipTotal(sh)) + " NZD";
+  document.getElementById("sum-total").textContent = money(sub + shipTotal(sh)) + " NZD" + (sh.quote ? " + shipping" : "");
   const msg = orderMessage();
   document.getElementById("send-wa").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
   document.getElementById("send-email").href = "mailto:" + ORDER_EMAIL + "?subject=" + encodeURIComponent("Order – Holy Places NZ" + (form.name ? " – " + form.name : "")) + "&body=" + encodeURIComponent(msg);
@@ -828,8 +833,8 @@ function orderMessage(){
     ...lines,
     ``,
     `Subtotal: ${nzd(subtotal())}`,
-    sh.pickup ? `Pick-up: Free (Pukekohe)` : `Shipping: ${sh.where} – ${cartCount()} × ${sh.from ? "from " : ""}${nzd(sh.amount)} = ${shipLabel(sh)}${sh.from ? " (please confirm)" : ""}`,
-    `Total: ${(sh.from ? "From " : "") + nzd(subtotal() + shipTotal(sh))} NZD`,
+    sh.pickup ? `Pick-up: Free (Pukekohe)` : sh.quote ? `Shipping: ${sh.where} – please send me the shipping cost for my address` : `Shipping: ${sh.where} – ${shipLabel(sh)}`,
+    `Total: ${money(subtotal() + shipTotal(sh))} NZD${sh.quote ? " + shipping" : ""}`,
     `Payment: ${form.pay}`,
     ``,
     `Full name: ${form.name}`,
