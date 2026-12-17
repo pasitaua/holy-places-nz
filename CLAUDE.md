@@ -4,9 +4,10 @@ Live site: https://www.holyplaces.co.nz (also https://holy-places-nz.vercel.app;
 
 The same catalogue also exists as a Claude page: https://claude.ai/artifact/1tPxfggJwUF3TRGcP85YAi
 (a single-file version with the product list inline). The owner also gets a standalone
-`holy-places-nz.html` with photos embedded. Keep all three in step when prices, stock or products change.
+`holy-places-nz.html` with photos embedded. Keep all three in step when prices or products change (the Claude page and HTML file show the products.js stock numbers, not live ones).
 
-- Prices, Christmas specials, stock and product details: `products.js`
+- Prices, Christmas specials and product details: `products.js`
+- Stock is live (website only): `/api/stock` keeps the real numbers in Vercel Blob (`stock/stock.json`). When a customer taps Send order, `/api/order` reserves the pieces (stock drops at once, no overselling) and gives an order number (HP-12345) that goes into the WhatsApp/email message. The owner taps Paid or Cancel order (puts stock back) under Orders in `/admin.html`, and can set numbers under Stock. The `stock` value in products.js is the starting number: changing it there resets the live number to it; otherwise orders and admin changes are kept. Order records hold only the order number, first name + initial, pieces and total (no phone, email or address). If storage is unreachable the order still sends, just without reserving.
 - Design, cart and checkout: `index.html`
 - Christmas specials end automatically after 25 Dec 2026 NZ time (`SALE_ENDS` in `index.html`).
 - Shipping is charged per piece: NZ Post price + $3 packaging + $1 printing. North Island $16.90, South Island $29 (26x25x25 cm box), key tags $9.60 (XS bag, via `shipRates` in products.js). Overseas is quoted. Cash is pick-up only.

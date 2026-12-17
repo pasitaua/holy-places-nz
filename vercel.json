@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/stock.js": { "includeFiles": "products.js" },
+    "api/order.js": { "includeFiles": "products.js" },
+    "api/admin.js": { "includeFiles": "products.js" }
+  }
+}

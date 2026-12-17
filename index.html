@@ -381,6 +381,10 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .rev-photo-link{display:block}
 .rv-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form-err a{color:inherit;font-weight:500}
+.sent .eyebrow{font:500 .75rem/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--umber);margin:0 0 10px}
+.sent-again{font-size:.92rem;color:var(--stone)}
+.sent-again a{color:var(--umber);font-weight:500}
+[aria-disabled=true]{opacity:.6;pointer-events:none}
 </style>
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
@@ -516,7 +520,8 @@ const card = p => { const out = p.stock === 0; return `
     ${out || p.price == null ? `<a class="card-btn alt" href="#${p.id}">View details</a>` : `<button class="card-btn" type="button" data-add="${p.id}" aria-label="Add ${esc(p.name)} to cart">Add to cart</button>`}
   </article>`; };
 const groupsEl = document.getElementById("groups");
-groupsEl.innerHTML = [...PRODUCTS.filter(p => p.stock !== 0), ...PRODUCTS.filter(p => p.stock === 0)].map(card).join("");
+function renderGrid(){ groupsEl.innerHTML = [...PRODUCTS.filter(p => p.stock !== 0), ...PRODUCTS.filter(p => p.stock === 0)].map(card).join(""); }
+renderGrid();
 document.getElementById("piece-count").textContent = `${PRODUCTS.length} pieces`;
 groupsEl.addEventListener("click", e => {
   const b = e.target.closest("[data-add]"); if (!b) return;
@@ -641,6 +646,7 @@ const store = {
 };
 const findP = id => PRODUCTS.find(p => p.id === id);
 const maxQty = p => p.price == null ? 0 : p.stock == null ? 20 : Math.max(0, Math.min(20, p.stock));
+let lastOrder = null; // { ref, msg } after an order is sent
 let cart = store.get("tc-cart", []).filter(l => PRODUCTS.some(p => p.id === l.id) && l.qty > 0)
   .map(l => ({ ...l, qty: Math.min(l.qty, maxQty(findP(l.id))) })).filter(l => l.qty > 0);
 const cartCount = () => cart.reduce((n, l) => n + l.qty, 0);
@@ -655,6 +661,7 @@ function saveCart(){
   document.getElementById("cart-link").classList.toggle("has", n > 0);
 }
 function addToCart(id, q){
+  lastOrder = null;
   const line = cart.find(l => l.id === id);
   const cap = maxQty(findP(id)); if (cap <= 0) return 0;
   const before = line ? line.qty : 0;
@@ -686,6 +693,20 @@ const field = (id, label, opts = {}) => `
   </div>`;
 
 function renderCart(){
+  if (!cart.length && lastOrder){
+    cartEl.innerHTML = `
+      <button class="back" type="button" id="cart-back">← Back to the shop</button>
+      <div class="empty sent">
+        <p class="eyebrow">Order ${esc(lastOrder.ref)}</p>
+        <h2 tabindex="-1">Thank you${lastOrder.first ? ", " + esc(lastOrder.first) : ""}!</h2>
+        <p>We've set your pieces aside. Once your message reaches us we'll reply to confirm ${lastOrder.pickup ? "a pick-up time" : "shipping"} and payment.</p>
+        <p class="sent-again">${lastOrder.via === "wa" ? "WhatsApp didn't open?" : "Your email app didn't open?"}
+          <a href="${esc(waUrl(lastOrder.msg))}" target="_blank" rel="noopener">Send on WhatsApp</a> ·
+          <a href="${esc(mailUrl(lastOrder.msg, lastOrder.name))}">Send by email</a></p>
+      </div>`;
+    document.getElementById("cart-back").onclick = () => { location.hash = ""; };
+    return;
+  }
   if (!cart.length){
     cartEl.innerHTML = `
       <button class="back" type="button" id="cart-back">← Keep shopping</button>
@@ -802,8 +823,8 @@ function renderCart(){
     el.removeAttribute("aria-invalid"); document.getElementById("err-" + el.id.slice(3)).textContent = "";
     updateCheckout();
   });
-  document.getElementById("send-wa").onclick = e => { if (!validate()) e.preventDefault(); };
-  document.getElementById("send-email").onclick = e => { if (!validate()) e.preventDefault(); };
+  document.getElementById("send-wa").onclick = e => sendOrder(e, "wa");
+  document.getElementById("send-email").onclick = e => sendOrder(e, "email");
   updateCheckout();
 }
 
@@ -844,8 +865,8 @@ function updateCheckout(){
   const saveEl = document.getElementById("sum-save"); if (saveEl) saveEl.textContent = "−" + nzd(save);
   document.getElementById("sum-total").textContent = money(sub + shipTotal(sh)) + " NZD" + (sh.quote ? " + shipping" : "");
   const msg = orderMessage();
-  document.getElementById("send-wa").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
-  document.getElementById("send-email").href = "mailto:" + ORDER_EMAIL + "?subject=" + encodeURIComponent("Order – Holy Places NZ" + (form.name ? " – " + form.name : "")) + "&body=" + encodeURIComponent(msg);
+  document.getElementById("send-wa").href = waUrl(msg);
+  document.getElementById("send-email").href = mailUrl(msg, form.name);
 }
 
 function validate(){
@@ -874,7 +895,77 @@ function validate(){
   return true;
 }
 
-function orderMessage(){
+const waUrl = msg => "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
+const mailUrl = (msg, name, ref) => "mailto:" + ORDER_EMAIL + "?subject=" + encodeURIComponent("Order" + (ref ? " " + ref : "") + " – Holy Places NZ" + (name ? " – " + name : "")) + "&body=" + encodeURIComponent(msg);
+
+// ---------- Live stock ----------
+// Stock numbers come from /api/stock, so they change as soon as someone orders.
+function applyStock(counts){
+  if (!counts || typeof counts !== "object") return false;
+  let changed = false;
+  PRODUCTS.forEach(p => { const n = counts[p.id]; if (Number.isInteger(n) && n !== p.stock){ p.stock = Math.max(0, n); changed = true; } });
+  if (!changed) return false;
+  cart = cart.map(l => ({ ...l, qty: Math.min(l.qty, maxQty(findP(l.id))) })).filter(l => l.qty > 0);
+  saveCart(); renderGrid();
+  return true;
+}
+function loadLiveStock(){
+  if (!/^https?:/.test(location.protocol)) return;
+  fetch("/api/stock", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(counts => {
+    if (applyStock(counts) && PRODUCTS.some(p => p.id === location.hash.slice(1))) route();
+    else if (counts && location.hash === "#cart" && cart.length) renderCart();
+  }).catch(() => {});
+}
+addEventListener("pageshow", e => { if (e.persisted) loadLiveStock(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadLiveStock(); });
+
+// Sending an order: reserve the pieces first (stock drops straight away), then open WhatsApp or email.
+let sending = false;
+async function reserveOrder(){
+  if (!/^https?:/.test(location.protocol)) return null;
+  const sh = shipOpt();
+  try {
+    const r = await fetch("/api/order", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ items: cart.map(l => ({ id: l.id, qty: l.qty })), name: form.name, ship: sh.pickup ? "Pick-up" : sh.where,
+        pay: form.pay, total: money(subtotal() + shipTotal(sh)) + (sh.quote ? " + shipping" : ""), website: "" }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 409) return { short: j.short || [], stock: j.stock };
+    if (r.ok && j.ref) return { ref: j.ref, stock: j.stock };
+  } catch (e) {}
+  return null; // storage not reachable: still send the order, just without reserving
+}
+async function sendOrder(e, via){
+  e.preventDefault();
+  if (sending || !validate()) return;
+  sending = true;
+  const btn = document.getElementById(via === "wa" ? "send-wa" : "send-email");
+  const label = btn.innerHTML;
+  btn.setAttribute("aria-disabled", "true"); btn.lastChild.textContent = " Reserving your pieces…";
+  const win = via === "wa" ? window.open("", "_blank") : null; // opened now so phones don't block it
+  const res = await reserveOrder();
+  sending = false; btn.removeAttribute("aria-disabled"); btn.innerHTML = label;
+  if (res && res.short){
+    if (win) win.close();
+    applyStock(res.stock);
+    renderCart();
+    const err = document.getElementById("form-err");
+    err.hidden = false;
+    err.textContent = "Sorry, someone has just ordered " + res.short.map(x => x.available > 0 ? `${x.name} (only ${x.available} left)` : `the last ${x.name}`).join(" and ") + ". We've updated your cart. Please check it and send again.";
+    err.scrollIntoView({ block: "center" });
+    return;
+  }
+  const ref = res && res.ref;
+  const msg = orderMessage(ref);
+  const url = via === "wa" ? waUrl(msg) : mailUrl(msg, form.name, ref);
+  if (via === "wa" && win && !win.closed) win.location.href = url; else location.href = url;
+  if (!ref) return; // not reserved: keep the cart so nothing is lost
+  lastOrder = { ref, msg, via, name: form.name, first: form.name.split(/\s+/)[0], pickup: !!shipOpt().pickup };
+  cart = []; saveCart();
+  if (res.stock) applyStock(res.stock);
+  renderCart(); window.scrollTo(0, 0);
+}
+
+function orderMessage(ref){
   const sh = shipOpt();
   const lines = cart.map(l => { const p = findP(l.id), u = nowPrice(p);
     return `• ${l.qty} × ${p.name} – ${nzd(u)}${l.qty > 1 ? ` each = ${nzd(u * l.qty)}` : ""}`; });
@@ -882,6 +973,7 @@ function orderMessage(){
     ["Shipping address:", form.street, [form.suburb, form.city].filter(Boolean).join(", ") + (form.postcode ? " " + form.postcode : ""), form.country].filter(Boolean);
   return [
     `Hi ${ORDER_NAME.split(" ")[0]}, I'd like to order from Holy Places NZ:`,
+    ref ? `Order number: ${ref}` : null,
     ``,
     ...lines,
     ``,
@@ -1083,6 +1175,7 @@ document.getElementById("hero-art").innerHTML = HERO.map(([id, label]) => { cons
 if (!saleLive()) document.getElementById("hero-sale").hidden = true;
 renderReviewList();
 loadLiveReviews();
+loadLiveStock();
 saveCart();
 document.getElementById("shop-btn").addEventListener("click", () => {
   document.getElementById("collection").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });

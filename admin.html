@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Reviews – Holy Places NZ admin</title>
+<title>Holy Places NZ admin</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Jost:wght@300;400;500&display=swap">
 <style>
 :root{--paper:#F6F1E9;--sand:#E7DCCB;--sand-deep:#D6C6AE;--umber:#6B4A33;--ink:#1C1814;--stone:#7D7064;--rule:#D9CDBB;--ok:#2F6B3A;--bad:#9B2C22;
@@ -23,7 +23,27 @@ button.ghost{background:transparent;color:var(--ink)}
 button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 button.bad{background:transparent;color:var(--bad);border-color:var(--bad)}
 button:disabled{opacity:.5;cursor:wait}
-.tabs{display:flex;gap:8px;margin:20px 0 12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 12px}
+.nav{display:flex;flex-wrap:wrap;gap:0;margin-top:20px;border-bottom:1px solid var(--rule)}
+.nav button{background:transparent;color:var(--stone);border:0;border-bottom:3px solid transparent;padding:14px 16px;font-size:.85rem}
+.nav button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--umber)}
+.nav .lock{margin-left:auto}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--umber);color:var(--paper);font-size:.7rem;letter-spacing:0}
+.order{padding:16px;border:1px solid var(--rule);margin-bottom:12px}
+.order h3{font:500 1.5rem/1.2 var(--display);margin:0 0 4px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.order h3 small{font:300 .9rem var(--body);color:var(--stone)}
+.order ul{margin:8px 0 12px;padding-left:18px}
+.age-old{color:var(--bad);font-weight:500}
+.stock-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.stock-row img{width:56px;height:56px;object-fit:contain;background:var(--sand)}
+.stepper{display:flex;align-items:center;border:1px solid var(--ink)}
+.stepper button{border:0;background:transparent;color:var(--ink);width:44px;height:44px;padding:0;font-size:1.3rem;letter-spacing:0}
+.stepper input{width:56px;height:44px;border:0;border-left:1px solid var(--rule);border-right:1px solid var(--rule);text-align:center;font:500 1.05rem var(--body);background:var(--paper);color:var(--ink);-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+.stock-row .st{font-size:.85rem;color:var(--stone)}
+.stock-row .st.out{color:var(--bad);font-weight:500}
+.saved{color:var(--ok)}
+@media (max-width:520px){.stock-row{grid-template-columns:48px minmax(0,1fr)}.stock-row img{width:48px;height:48px}.stock-row .stepper{grid-column:1 / -1;justify-self:start}}
 .tabs button[aria-pressed=true]{background:var(--umber);border-color:var(--umber);color:var(--paper)}
 .msg{padding:12px 14px;background:var(--sand);margin:12px 0}
 .card{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;padding:16px;border:1px solid var(--rule);background:var(--paper);margin-bottom:12px}
@@ -43,18 +63,20 @@ blockquote{margin:6px 0 10px;font:500 1.2rem/1.4 var(--display)}
 <body>
 <div class="wrap">
   <a href="/" style="color:var(--stone)">← holyplaces.co.nz</a>
-  <h1>Reviews</h1>
-  <p class="sub">New reviews wait here until you approve them. Approved reviews appear on the website within about a minute.</p>
+  <h1>Admin</h1>
+  <p class="sub" id="sub">Orders, stock and reviews for Holy Places NZ.</p>
   <form class="login" id="login">
     <input type="password" id="pw" placeholder="Admin password" autocomplete="current-password" required>
-    <button type="submit">Open reviews</button>
+    <button type="submit">Open admin</button>
   </form>
   <div id="app" hidden>
-    <div class="tabs">
-      <button type="button" class="ghost" data-tab="pending" aria-pressed="true">Waiting for approval</button>
-      <button type="button" class="ghost" data-tab="approved" aria-pressed="false">Live on website</button>
-      <button type="button" class="ghost" id="logout">Lock</button>
-    </div>
+    <nav class="nav">
+      <button type="button" data-sec="orders" aria-pressed="true">Orders<span class="badge" id="order-badge" hidden></span></button>
+      <button type="button" data-sec="stock" aria-pressed="false">Stock</button>
+      <button type="button" data-sec="reviews" aria-pressed="false">Reviews</button>
+      <button type="button" class="lock" id="logout">Lock</button>
+    </nav>
+    <div class="tabs" id="tabs"></div>
     <div id="list"></div>
   </div>
   <p class="msg" id="msg" hidden></p>
@@ -63,7 +85,14 @@ blockquote{margin:6px 0 10px;font:500 1.2rem/1.4 var(--display)}
 const NAMES = {"nz-hamilton":"Hamilton New Zealand Temple","auckland-nz":"Auckland New Zealand Temple","jesus-christ":"Jesus Christ in Beige","jesus-christ-white":"Jesus Christ in White","nativity":"The Nativity","auckland-key-tags":"5 Pack Auckland Temple Key Tags"};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let pw = ""; try { pw = sessionStorage.getItem("hp-admin") || ""; } catch (e) {}
-let tab = "pending";
+const SECTIONS = {
+  orders: { sub: "When a customer sends an order, its pieces come off the website's stock straight away. Tap Paid once they pay, or Cancel to put the pieces back on sale.",
+            tabs: [["pending", "To confirm"], ["paid", "Paid"]] },
+  stock: { sub: "The numbers customers see on the website. Changes show within a few seconds.", tabs: [] },
+  reviews: { sub: "New reviews wait here until you approve them. Approved reviews appear on the website within about a minute.",
+             tabs: [["pending", "Waiting for approval"], ["approved", "Live on website"]] }
+};
+let sec = "orders", tab = "pending";
 const msg = (t) => { const m = document.getElementById("msg"); m.hidden = !t; m.textContent = t || ""; };
 async function api(method, body, q = "") {
   const r = await fetch("/api/admin" + q, { method, headers: { "x-admin-password": pw, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -71,14 +100,42 @@ async function api(method, body, q = "") {
   if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong."), { status: r.status });
   return j;
 }
-async function load() {
-  msg("Loading…");
-  try {
-    const list = await api("GET", null, "?status=" + tab);
-    document.getElementById("login").hidden = true; document.getElementById("app").hidden = false;
-    try { sessionStorage.setItem("hp-admin", pw); } catch (e) {}
-    msg(list.length ? "" : (tab === "pending" ? "No new reviews waiting. You're all caught up." : "No reviews live on the website yet."));
-    document.getElementById("list").innerHTML = list.map(r => `
+const ago = iso => { const d = (Date.now() - new Date(iso)) / 864e5; return d < 1 ? "today" : d < 2 ? "yesterday" : Math.floor(d) + " days ago"; };
+function drawTabs() {
+  const S = SECTIONS[sec];
+  document.getElementById("sub").textContent = S.sub;
+  document.querySelectorAll("[data-sec]").forEach(x => x.setAttribute("aria-pressed", x.dataset.sec === sec));
+  document.getElementById("tabs").innerHTML = S.tabs.map(([k, l]) => `<button type="button" class="ghost" data-tab="${k}" aria-pressed="${k === tab}">${l}</button>`).join("");
+  document.getElementById("tabs").hidden = !S.tabs.length;
+}
+function opened() {
+  document.getElementById("login").hidden = true; document.getElementById("app").hidden = false;
+  try { sessionStorage.setItem("hp-admin", pw); } catch (e) {}
+}
+async function badge() {
+  try { const l = await api("GET", null, "?orders=pending"); const b = document.getElementById("order-badge"); b.hidden = !l.length; b.textContent = l.length; } catch (e) {}
+}
+const renderOrders = list => list.map(o => {
+  const old = tab === "pending" && (Date.now() - new Date(o.createdAt)) / 864e5 >= 3;
+  return `
+  <div class="order">
+    <h3>${esc(o.ref)} <small>${esc(o.name)} · <span class="${old ? "age-old" : ""}">${ago(o.createdAt)}</span></small></h3>
+    <ul>${(o.items || []).map(l => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}</ul>
+    <div class="meta">${[o.total && "Total " + o.total, o.ship, o.pay].filter(Boolean).map(esc).join(" · ")}<br>Sent ${new Date(o.createdAt).toLocaleString("en-NZ")}${o.paidAt ? " · Paid " + new Date(o.paidAt).toLocaleString("en-NZ") : ""}</div>
+    ${old ? `<p class="meta age-old">Not paid after 3 days. Cancel it to put these pieces back on sale.</p>` : ""}
+    <div class="actions" style="margin-top:12px">
+      ${tab === "pending"
+        ? `<button class="ok" data-act="order-paid" data-url="${esc(o._url)}">Paid</button><button class="bad" data-act="order-cancel" data-url="${esc(o._url)}" data-confirm-text="Tap again: put pieces back">Cancel order</button>`
+        : `<button class="bad" data-act="order-cancel" data-url="${esc(o._url)}" data-confirm-text="Tap again: cancel and restock">Refund / cancel</button><button class="ghost" data-act="order-remove" data-url="${esc(o._url)}" data-confirm-text="Tap again to clear">Clear from list</button>`}
+    </div>
+  </div>`; }).join("");
+const renderStock = list => list.map(p => `
+  <div class="stock-row" data-id="${esc(p.id)}">
+    <img src="/${esc(p.image)}" alt="">
+    <div><b>${esc(p.name)}</b><br><span class="st ${p.count === 0 ? "out" : ""}" data-st>${p.count == null ? "No stock limit" : p.count === 0 ? "Out of stock" : p.count + " on the website"}</span></div>
+    ${p.count == null ? "" : `<div class="stepper"><button type="button" data-step="-1" aria-label="One less">−</button><input type="number" inputmode="numeric" min="0" max="9999" value="${p.count}" aria-label="Stock for ${esc(p.name)}"><button type="button" data-step="1" aria-label="One more">+</button></div>`}
+  </div>`).join("");
+const renderReviews = list => list.map(r => `
       <div class="card">
         ${(() => { const ph = r.photos || (r.photo ? [r.photo] : []); return ph.length
           ? `<div class="pics">${ph.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Customer photo ${k + 1}"></a>`).join("")}</div>`
@@ -93,21 +150,57 @@ async function load() {
           </div>
         </div>
       </div>`).join("");
+async function load() {
+  drawTabs(); msg("Loading…");
+  try {
+    const q = sec === "orders" ? "?orders=" + tab : sec === "stock" ? "?stock=1" : "?status=" + tab;
+    const list = await api("GET", null, q);
+    opened();
+    const empty = sec === "orders" ? (tab === "pending" ? "No orders waiting. You're all caught up." : "No paid orders yet.")
+      : sec === "stock" ? "No pieces found." : tab === "pending" ? "No new reviews waiting. You're all caught up." : "No reviews live on the website yet.";
+    msg(list.length ? "" : empty);
+    document.getElementById("list").innerHTML = sec === "orders" ? renderOrders(list) : sec === "stock" ? renderStock(list) : renderReviews(list);
+    badge();
   } catch (e) {
     if (e.status === 401) { pw = ""; try { sessionStorage.removeItem("hp-admin"); } catch (x) {} document.getElementById("login").hidden = false; document.getElementById("app").hidden = true; }
     msg(e.message);
   }
 }
 document.getElementById("login").onsubmit = e => { e.preventDefault(); pw = document.getElementById("pw").value; load(); };
-document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-pressed", x === b)); load(); });
+document.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => { sec = b.dataset.sec; tab = (SECTIONS[sec].tabs[0] || [""])[0]; load(); });
+document.getElementById("tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; load(); };
 document.getElementById("logout").onclick = () => { pw = ""; try { sessionStorage.removeItem("hp-admin"); } catch (e) {} location.reload(); };
+const DONE = { approve: "Approved. It will show on the website within about a minute.", delete: "Deleted.",
+  "order-paid": "Marked as paid.", "order-cancel": "Order cancelled. The pieces are back on sale.", "order-remove": "Cleared from the list." };
 document.getElementById("list").onclick = async e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
-  if (b.dataset.act === "delete" && b.dataset.confirm !== "yes") { b.dataset.confirm = "yes"; b.textContent = "Tap again to confirm"; return; }
+  const risky = ["delete", "order-cancel", "order-remove"].includes(b.dataset.act);
+  if (risky && b.dataset.confirm !== "yes") { b.dataset.confirm = "yes"; b.textContent = b.dataset.confirmText || "Tap again to confirm"; return; }
   b.disabled = true;
-  try { await api("POST", { action: b.dataset.act, url: b.dataset.url }); msg(b.dataset.act === "approve" ? "Approved. It will show on the website within about a minute." : "Deleted."); setTimeout(load, 600); }
+  try { await api("POST", { action: b.dataset.act, url: b.dataset.url }); msg(DONE[b.dataset.act]); setTimeout(load, 600); }
   catch (err) { msg(err.message); b.disabled = false; }
 };
+// Stock: + / − save straight away; typing saves when you leave the box
+const timers = {};
+async function saveStock(row, n) {
+  const st = row.querySelector("[data-st]"), input = row.querySelector("input");
+  n = Math.max(0, Math.min(9999, Math.round(n) || 0)); input.value = n;
+  st.className = "st"; st.textContent = "Saving…";
+  try {
+    const r = await api("POST", { action: "stock-set", id: row.dataset.id, count: n });
+    st.className = "st saved" + (r.count === 0 ? " out" : ""); st.textContent = r.count === 0 ? "Saved · Out of stock" : `Saved · ${r.count} on the website`;
+  } catch (err) { st.className = "st out"; st.textContent = err.message; }
+}
+document.getElementById("list").addEventListener("click", e => {
+  const b = e.target.closest("[data-step]"); if (!b) return;
+  const row = b.closest(".stock-row"), input = row.querySelector("input");
+  input.value = Math.max(0, (+input.value || 0) + +b.dataset.step);
+  clearTimeout(timers[row.dataset.id]); timers[row.dataset.id] = setTimeout(() => saveStock(row, +input.value), 500);
+});
+document.getElementById("list").addEventListener("change", e => {
+  const input = e.target.closest(".stock-row input"); if (!input) return;
+  const row = input.closest(".stock-row"); clearTimeout(timers[row.dataset.id]); saveStock(row, +input.value);
+});
 if (pw) load();
 </script>
 </body>
