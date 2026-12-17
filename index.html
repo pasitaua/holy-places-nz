@@ -384,22 +384,6 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
       </div>
     </div>
   </section>
-  <section class="facts" aria-label="Payment, shipping and ordering">
-    <div class="wrap facts-in">
-      <div class="fact">
-        <span class="fact-k">Payment</span>
-        <p class="fact-v"><b>Bank transfer</b><br><b>Cash</b> <span>· on pick-up in Pukekohe</span></p>
-      </div>
-      <div class="fact">
-        <span class="fact-k">Shipping</span>
-        <p class="fact-v">Free pick-up in Pukekohe<br><span>Shipping per piece:</span> North Island $16.90 · South Island $29 · Key tags $9.60 · Overseas quoted</p>
-      </div>
-      <div class="fact">
-        <span class="fact-k">To order</span>
-        <p class="fact-v">Add pieces to your cart and check out<br><span>Questions?</span> Pasitaua Haufano · 027 300 2253</p>
-      </div>
-    </div>
-  </section>
   <section class="base-why" aria-labelledby="base-title">
     <div class="wrap base-in">
       <div class="base-lead">
@@ -546,20 +530,6 @@ function renderDetail(p, i){
           <dt>Overall</dt><dd><span>${d.width/10} × ${d.length/10} × ${(d.thickness ?? d.height)/10} cm</span></dd>
           <dt>Finish</dt><dd>${esc(p.material)}</dd>
         </dl>
-        <div class="ship">
-          <span class="label">Shipping &amp; pick-up</span>
-          <dl class="ship-list">
-            ${(p.shipping || SHIPPING).map(r => `<dt>${esc(r.where)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</dt><dd${r.free ? ' class="free"' : ""}>${shipCost(p, r)}${r.free ? "" : r.quote ? "<small>after address</small>" : "<small>per piece</small>"}</dd>`).join("")}
-          </dl>
-          <p class="ship-note">Shipping is charged per piece and includes packaging. Rural (RD) addresses add $6. Overseas shipping is quoted once we have your address.</p>
-        </div>
-        <div class="ship">
-          <span class="label">Payment</span>
-          <dl class="ship-list pay-list">
-            <dt>Bank transfer<small>We'll send you our bank details once we confirm your order.</small></dt><dd>NZ &amp; overseas</dd>
-            <dt>Cash<small>Pay when you collect your order in Pukekohe.</small></dt><dd>Pick-up</dd>
-          </dl>
-        </div>
         <div class="order">
           <span class="label">Order this piece</span>
           <div class="qty-row" ${p.stock === 0 || p.price == null ? "hidden" : ""}>
