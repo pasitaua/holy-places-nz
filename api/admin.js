@@ -40,7 +40,7 @@ export default async function handler(req, res) {
     }
     if (action === "delete") {
       await del(review._url);
-      if (review.photo) await del(review.photo).catch(() => {});
+      for (const u of (review.photos || (review.photo ? [review.photo] : []))) await del(u).catch(() => {});
       return res.status(200).json({ ok: true });
     }
     return res.status(400).json({ error: "Unknown action." });

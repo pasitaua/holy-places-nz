@@ -27,13 +27,17 @@ button:disabled{opacity:.5;cursor:wait}
 .tabs button[aria-pressed=true]{background:var(--umber);border-color:var(--umber);color:var(--paper)}
 .msg{padding:12px 14px;background:var(--sand);margin:12px 0}
 .card{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;padding:16px;border:1px solid var(--rule);background:var(--paper);margin-bottom:12px}
-.card img{width:140px;height:140px;object-fit:cover;background:var(--sand)}
+.pics{display:grid;gap:6px;align-content:start}
+.pics img{width:140px;height:140px;object-fit:cover;background:var(--sand)}
+.pics a + a img{width:68px;height:68px}
+.pics{grid-template-columns:repeat(2,68px)}
+.pics a:first-child{grid-column:1 / -1}
 .card .nophoto{width:140px;height:140px;display:grid;place-items:center;background:var(--sand);color:var(--stone);font-size:.8rem}
 .stars{color:var(--umber);letter-spacing:2px}
 .meta{font-size:.88rem;color:var(--stone)}
 blockquote{margin:6px 0 10px;font:500 1.2rem/1.4 var(--display)}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
-@media (max-width:560px){.card{grid-template-columns:minmax(0,1fr)}.card img,.card .nophoto{width:100%;height:220px}}
+@media (max-width:560px){.card{grid-template-columns:minmax(0,1fr)}.pics a:first-child img,.card .nophoto{width:100%;height:220px}.pics{grid-template-columns:repeat(2,minmax(0,1fr))}.pics a + a img{width:100%;height:120px}}
 </style>
 </head>
 <body>
@@ -76,11 +80,13 @@ async function load() {
     msg(list.length ? "" : (tab === "pending" ? "No new reviews waiting. You're all caught up." : "No reviews live on the website yet."));
     document.getElementById("list").innerHTML = list.map(r => `
       <div class="card">
-        ${r.photo ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(r.photo)}" alt="Customer photo"></a>` : `<div class="nophoto">No photo</div>`}
+        ${(() => { const ph = r.photos || (r.photo ? [r.photo] : []); return ph.length
+          ? `<div class="pics">${ph.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Customer photo ${k + 1}"></a>`).join("")}</div>`
+          : `<div class="nophoto">No photo</div>`; })()}
         <div>
           <div class="stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
           <blockquote>“${esc(r.comment)}”</blockquote>
-          <div class="meta"><b>${esc(r.fullName || r.name)}</b> (shown as ${esc(r.name)}) · ${esc(r.country)}<br>${esc(NAMES[r.product] || r.product)} · ${new Date(r.createdAt).toLocaleString("en-NZ")}</div>
+          <div class="meta"><b>${esc(r.fullName || r.name)}</b> (shown as ${esc(r.name)}) · ${esc(r.country)}<br>${esc((r.products || [r.product]).map(p => NAMES[p] || p).join(" + "))} · ${new Date(r.createdAt).toLocaleString("en-NZ")}</div>
           <div class="actions" style="margin-top:12px">
             ${tab === "pending" ? `<button class="ok" data-act="approve" data-url="${esc(r._url)}">Approve</button>` : ""}
             <button class="bad" data-act="delete" data-url="${esc(r._url)}">${tab === "pending" ? "Delete" : "Remove from website"}</button>

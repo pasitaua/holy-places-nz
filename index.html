@@ -335,7 +335,21 @@ a.copy-order{display:flex;align-items:center;justify-content:center;gap:10px;tex
 .rv-check input{accent-color:var(--umber);width:18px;height:18px;vertical-align:-3px;margin-right:8px}
 .rv-photo-box .hint{margin:0}
 .rv-photo-box input[type=file]{font:inherit;font-size:.9rem;max-width:100%}
-.rv-preview{display:block;max-width:220px;max-height:220px;object-fit:cover;border:1px solid var(--sand-deep)}
+.rv-previews{display:flex;flex-wrap:wrap;gap:10px}
+.rv-prev{position:relative;width:110px;height:110px}
+.rv-prev img{width:100%;height:100%;object-fit:cover;border:1px solid var(--sand-deep)}
+.rv-prev button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);font-size:1.1rem;line-height:1;cursor:pointer}
+.rv-pieces{border:0;padding:0;margin:0}
+.rv-pieces legend{font-size:.85rem;font-weight:500;padding:0;margin-bottom:8px}
+.rv-pieces legend em{font-style:normal;font-weight:300;color:var(--stone);margin-left:6px}
+.rv-piece-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+.rv-piece{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--sand-deep);background:var(--paper);cursor:pointer;font-size:.92rem;line-height:1.25}
+.rv-piece:has(input:checked){border-color:var(--ink);background:var(--sand)}
+.rv-piece input{accent-color:var(--umber);width:18px;height:18px;flex:none;margin:0}
+.rv-piece img{width:40px;height:40px;object-fit:contain;flex:none}
+.rev-thumbs{display:flex;gap:6px;margin-top:-4px}
+.rev-thumbs img{width:56px;height:56px;object-fit:cover;border:1px solid var(--rule)}
+.rev-photo-link{display:block}
 .rv-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form-err a{color:inherit;font-weight:500}
 .rev-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin:-20px -20px 4px;width:calc(100% + 40px);max-width:none}
@@ -879,15 +893,18 @@ function loadLiveReviews(){
     if (PRODUCTS.some(p => p.id === location.hash.slice(1))) route();
   }).catch(() => {});
 }
-const reviewsFor = id => REVIEW_LIST.filter(r => r.product === id);
+const revProducts = r => Array.isArray(r.products) && r.products.length ? r.products : (r.product ? [r.product] : []);
+const revPhotos = r => Array.isArray(r.photos) && r.photos.length ? r.photos : (r.photo ? [r.photo] : []);
+const reviewsFor = id => REVIEW_LIST.filter(r => revProducts(r).includes(id));
 const avgRating = id => { const l = reviewsFor(id); return l.length ? Math.round(l.reduce((t, r) => t + r.rating, 0) / l.length) : 0; };
 const stars = n => `<span class="stars" aria-label="${n} out of 5 stars">${"★".repeat(n)}<span class="stars-off">${"★".repeat(5 - n)}</span></span>`;
-const reviewCard = r => { const p = findP(r.product); return `
+const reviewCard = r => { const ps = revProducts(r).map(findP).filter(Boolean), ph = revPhotos(r); return `
   <figure class="rev-card">
-    ${r.photo ? `<img class="rev-photo" src="${esc(r.photo)}" alt="Customer photo of their ${esc(p ? p.name : "piece")}" loading="lazy">` : ""}
+    ${ph.length ? `<a class="rev-photo-link" href="${esc(ph[0])}" target="_blank" rel="noopener"><img class="rev-photo" src="${esc(ph[0])}" alt="Customer photo of their ${esc(ps[0] ? ps[0].name : "piece")}" loading="lazy"></a>` : ""}
+    ${ph.length > 1 ? `<div class="rev-thumbs">${ph.slice(1).map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Customer photo ${k + 2}" loading="lazy"></a>`).join("")}</div>` : ""}
     ${stars(r.rating)}
     <blockquote>“${esc(r.comment)}”</blockquote>
-    <figcaption><b>${esc(r.name)}</b> · ${esc(r.country)}${p ? `<span>${esc(p.name)}</span>` : ""}</figcaption>
+    <figcaption><b>${esc(r.name)}</b> · ${esc(r.country)}${ps.length ? `<span>${ps.length > 1 ? "Bought: " : ""}${ps.map(p => esc(p.name)).join(" + ")}</span>` : ""}</figcaption>
   </figure>`; };
 function renderReviewList(){
   const el = document.getElementById("rev-list");
@@ -905,32 +922,33 @@ function renderReviewForm(){
       <div class="fields">
         <div class="field wide"><label for="rv-name">Your name <abbr title="required">*</abbr></label><input id="rv-name" autocomplete="name" maxlength="60"><span class="err" id="rverr-name"></span><small class="hint">We'll show your first name and last initial, e.g. "Mere S."</small></div>
         <div class="field"><label for="rv-country">Country you live in <abbr title="required">*</abbr></label><input id="rv-country" autocomplete="country-name" value="New Zealand" maxlength="60"><span class="err" id="rverr-country"></span></div>
-        <div class="field"><label for="rv-product">Which piece did you buy from us? <abbr title="required">*</abbr></label>
-          <select id="rv-product"><option value="">Choose a piece</option>${PRODUCTS.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select><span class="err" id="rverr-product"></span></div>
+        <fieldset class="field wide rv-pieces" id="rv-product"><legend>Which pieces did you buy from us? <abbr title="required">*</abbr> <em>Tick all that apply</em></legend>
+          <div class="rv-piece-list">${PRODUCTS.map(p => `<label class="rv-piece"><input type="checkbox" name="rv-piece" value="${p.id}"><img src="${esc(p.images[0].src)}" alt=""><span>${esc(p.name)}</span></label>`).join("")}</div>
+          <span class="err" id="rverr-product"></span></fieldset>
         <fieldset class="field wide rv-rating"><legend>Your rating <abbr title="required">*</abbr></legend>
           <div class="star-input">${[5,4,3,2,1].map(n => `<input type="radio" name="rv-rating" id="rv-r${n}" value="${n}"><label for="rv-r${n}" title="${n} star${n > 1 ? "s" : ""}">★</label>`).join("")}</div>
           <span class="err" id="rverr-rating"></span></fieldset>
         <div class="field wide"><label for="rv-comment">Your comment <abbr title="required">*</abbr></label><textarea id="rv-comment" rows="4" maxlength="1000" placeholder="What do you love about it? Where do you keep it? Who did you give it to?"></textarea><span class="err" id="rverr-comment"></span></div>
         <div class="field wide rv-photo-box">
-          <label for="rv-file"><b>Add a photo of your piece</b> <em>(optional)</em></label>
-          <input type="file" id="rv-file" accept="image/*">
-          <img id="rv-preview" class="rv-preview" alt="Your photo" hidden>
+          <label for="rv-file"><b>Add photos of your pieces</b> <em>(optional, up to 3)</em></label>
+          <input type="file" id="rv-file" accept="image/*" multiple>
+          <div class="rv-previews" id="rv-previews"></div>
           <span class="err" id="rverr-file"></span>
           <p class="hint">We'd love to see where it lives in your home.</p>
         </div>
         <div class="rv-hp" aria-hidden="true"><label for="rv-website">Website</label><input id="rv-website" tabindex="-1" autocomplete="off"></div>
-        <label class="field wide rv-consent" for="rv-consent"><span><input type="checkbox" id="rv-consent"> I'm happy for my review, photo (if I add one), first name and country to appear on the Holy Places NZ website. <abbr title="required">*</abbr></span><span class="err" id="rverr-consent"></span></label>
+        <label class="field wide rv-consent" for="rv-consent"><span><input type="checkbox" id="rv-consent"> I'm happy for my review, photos (if I add any), first name and country to appear on the Holy Places NZ website. <abbr title="required">*</abbr></span><span class="err" id="rverr-consent"></span></label>
       </div>
       <button class="wa-btn" type="button" id="send-review">Submit review</button>
       <p class="form-err" id="rv-form-err" role="alert" hidden></p>
       <p class="wa-note" id="rv-note">Reviews are checked before they appear on the website.</p>
     </div>`;
   document.getElementById("rv-back").onclick = () => { location.hash = ""; setTimeout(() => document.getElementById("reviews").scrollIntoView(), 0); };
-  let photoData = null;
+  let photos = [];
   const read = () => ({
     name: document.getElementById("rv-name").value.trim(),
     country: document.getElementById("rv-country").value.trim(),
-    product: document.getElementById("rv-product").value,
+    products: [...reviewEl.querySelectorAll('input[name="rv-piece"]:checked')].map(x => x.value),
     rating: +((reviewEl.querySelector('input[name="rv-rating"]:checked') || {}).value || 0),
     comment: document.getElementById("rv-comment").value.trim(),
     consent: document.getElementById("rv-consent").checked,
@@ -938,25 +956,34 @@ function renderReviewForm(){
   });
   const clearErr = k => { const e = document.getElementById("rverr-" + k); if (e) e.textContent = ""; };
   reviewEl.querySelectorAll("input, select, textarea").forEach(el => { el.addEventListener("input", () => {
-    clearErr(el.id.startsWith("rv-r") ? "rating" : el.id.slice(3)); el.removeAttribute("aria-invalid"); }); });
-  // Shrink the photo on the phone before sending (max 1600px, JPEG)
-  document.getElementById("rv-file").onchange = e => {
-    const file = e.target.files[0]; const prev = document.getElementById("rv-preview"); photoData = null; prev.hidden = true; clearErr("file");
-    if (!file) return;
-    if (!/^image\//.test(file.type)) { document.getElementById("rverr-file").textContent = "Please choose a photo (JPEG or PNG)."; return; }
+    clearErr(el.name === "rv-piece" ? "product" : el.id.startsWith("rv-r") ? "rating" : el.id.slice(3)); el.removeAttribute("aria-invalid"); }); });
+  // Shrink each photo on the phone before sending (max 1400px, JPEG). Up to 3.
+  const shrink = file => new Promise((ok, fail) => {
     const img = new Image(); const url = URL.createObjectURL(file);
     img.onload = () => {
-      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
       const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-      photoData = c.toDataURL("image/jpeg", 0.82); prev.src = photoData; prev.hidden = false; URL.revokeObjectURL(url);
+      URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.8));
     };
-    img.onerror = () => { document.getElementById("rverr-file").textContent = "That photo couldn't be opened. Please try another."; URL.revokeObjectURL(url); };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(); };
     img.src = url;
+  });
+  const showPreviews = () => {
+    document.getElementById("rv-previews").innerHTML = photos.map((d, k) => `<div class="rv-prev"><img src="${d}" alt="Your photo ${k + 1}"><button type="button" data-rm="${k}" aria-label="Remove photo ${k + 1}">×</button></div>`).join("");
+  };
+  document.getElementById("rv-previews").onclick = e => { const b = e.target.closest("[data-rm]"); if (!b) return; photos.splice(+b.dataset.rm, 1); showPreviews(); clearErr("file"); };
+  document.getElementById("rv-file").onchange = async e => {
+    clearErr("file");
+    const files = [...e.target.files].filter(f => /^image\//.test(f.type)); e.target.value = "";
+    const room = 3 - photos.length;
+    if (files.length > room) document.getElementById("rverr-file").textContent = room > 0 ? `You can add up to 3 photos, so only the first ${room} were added.` : "You've already added 3 photos. Remove one to add another.";
+    for (const f of files.slice(0, Math.max(0, room))) { try { photos.push(await shrink(f)); } catch { document.getElementById("rverr-file").textContent = "One photo couldn't be opened. Please try another."; } }
+    showPreviews();
   };
   const whatsappFallback = v => {
-    const p = findP(v.product);
-    const msg = [`Hi ${ORDER_NAME.split(" ")[0]}, here's my review for Holy Places NZ:`, ``, `${"⭐".repeat(v.rating)} (${v.rating}/5)`, `Piece: ${p ? p.name : ""}`, ``, `"${v.comment}"`, ``,
+    const names = v.products.map(findP).filter(Boolean).map(p => p.name);
+    const msg = [`Hi ${ORDER_NAME.split(" ")[0]}, here's my review for Holy Places NZ:`, ``, `${"⭐".repeat(v.rating)} (${v.rating}/5)`, `${names.length > 1 ? "Pieces" : "Piece"}: ${names.join(" + ")}`, ``, `"${v.comment}"`, ``,
       `Name: ${v.name}`, `Country: ${v.country}`, ``, `I'm happy for my review to appear on the website.`].join("\n");
     return "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
   };
@@ -965,7 +992,7 @@ function renderReviewForm(){
     const v = read(); const bad = [];
     if (!v.name) bad.push(["name", "Please enter your name."]);
     if (!v.country) bad.push(["country", "Please enter the country you live in."]);
-    if (!v.product) bad.push(["product", "Please choose the piece you're reviewing."]);
+    if (!v.products.length) bad.push(["product", "Please tick the piece or pieces you bought."]);
     if (!v.rating) bad.push(["rating", "Please choose a star rating."]);
     if (v.comment.length < 10) bad.push(["comment", "Please write a short comment (at least a few words)."]);
     if (!v.consent) bad.push(["consent", "Please tick the box so we can show your review."]);
@@ -973,12 +1000,12 @@ function renderReviewForm(){
     if (bad.length){
       bad.forEach(([k, m]) => { document.getElementById("rverr-" + k).textContent = m; const el = document.getElementById("rv-" + k); if (el) el.setAttribute("aria-invalid", "true"); });
       err.hidden = false; err.textContent = "Please fill in the highlighted details.";
-      const first = document.getElementById("rv-" + bad[0][0]) || reviewEl.querySelector('input[name="rv-rating"]'); first.focus(); first.scrollIntoView({ block: "center" });
+      const first = bad[0][0] === "product" ? reviewEl.querySelector('input[name="rv-piece"]') : document.getElementById("rv-" + bad[0][0]) || reviewEl.querySelector('input[name="rv-rating"]'); first.focus(); first.scrollIntoView({ block: "center" });
       return;
     }
     err.hidden = true; btn.disabled = true; btn.textContent = "Sending…";
     try {
-      const r = await fetch("/api/reviews", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...v, photo: photoData }) });
+      const r = await fetch("/api/reviews", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...v, photos }) });
       if (r.status === 503 || r.status === 404) throw Object.assign(new Error("offline"), { fallback: true });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
@@ -990,7 +1017,7 @@ function renderReviewForm(){
     } catch (e) {
       btn.disabled = false; btn.textContent = "Submit review"; err.hidden = false;
       if (e.fallback || e instanceof TypeError) {
-        err.innerHTML = `We couldn't send your review just now. <a href="${whatsappFallback(v)}" target="_blank" rel="noopener">Send it on WhatsApp instead</a>${photoData ? " (you can add your photo there)" : ""}.`;
+        err.innerHTML = `We couldn't send your review just now. <a href="${whatsappFallback(v)}" target="_blank" rel="noopener">Send it on WhatsApp instead</a>${photos.length ? " (you can add your photos there)" : ""}.`;
       } else err.textContent = e.message;
     }
   };
