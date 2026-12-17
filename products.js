@@ -34,8 +34,8 @@ var PRODUCTS = [
     id: "jesus-christ",
     stock: 0,      // number left; 0 = out of stock
     name: "Jesus Christ in Beige",
-    price: 80,     // full price
-    salePrice: 45, // Christmas special (ends automatically after SALE_ENDS)
+    price: 90,     // full price
+    salePrice: 80, // Christmas special (ends automatically after SALE_ENDS)
     description: "3D-printed figure of the Saviour with arms outstretched, in a faceted sculpted style. Beige figure on a brown base.",
     category: "Figure",
     material: "Beige figure, brown base",
@@ -49,8 +49,8 @@ var PRODUCTS = [
     id: "jesus-christ-white",
     stock: 7,      // number left; 0 = out of stock
     name: "Jesus Christ in White",
-    price: 80,     // full price
-    salePrice: 45, // Christmas special (ends automatically after SALE_ENDS)
+    price: 90,     // full price
+    salePrice: 80, // Christmas special (ends automatically after SALE_ENDS)
     description: "3D-printed figure of the Saviour with arms outstretched, in a faceted sculpted style. Matte white figure on a marble base.",
     category: "Figure",
     material: "Matte white figure, marble base",
