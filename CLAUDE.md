@@ -10,4 +10,5 @@ The same catalogue also exists as a Claude page: https://claude.ai/artifact/1tPx
 - Design, cart and checkout: `index.html`
 - Christmas specials end automatically after 25 Dec 2026 NZ time (`SALE_ENDS` in `index.html`).
 - Shipping is charged per piece: NZ Post price + $3 packaging + $1 printing. North Island $16.90, South Island $29 (26x25x25 cm box), key tags $9.60 (XS bag, via `shipRates` in products.js). Overseas is quoted. Cash is pick-up only.
-- Reviews: customers send them on WhatsApp from the "Leave a review" form (`#review`). Only add a review to `REVIEWS` in products.js after the owner approves it; show first name + last initial and country. If they sent a photo, save it to img/reviews/ and set `photo`. Never add made-up reviews.
+- Reviews (website): customers submit on `#review` with an optional photo -> `/api/reviews` saves them as pending in Vercel Blob -> the owner approves or deletes them at `/admin.html` (password = `ADMIN_PASSWORD` env var in Vercel) -> approved reviews load from `/api/reviews`. Surnames are never published. If Blob is not connected the form falls back to WhatsApp.
+- Reviews (Claude page / HTML file): no backend there, so the form sends to WhatsApp; approved ones can also be added by hand to `REVIEWS` in products.js. Never add made-up reviews.

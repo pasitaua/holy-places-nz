@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Reviews – Holy Places NZ admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Jost:wght@300;400;500&display=swap">
+<style>
+:root{--paper:#F6F1E9;--sand:#E7DCCB;--sand-deep:#D6C6AE;--umber:#6B4A33;--ink:#1C1814;--stone:#7D7064;--rule:#D9CDBB;--ok:#2F6B3A;--bad:#9B2C22;
+--display:"Cormorant Garamond",Garamond,serif;--body:"Jost","Avenir Next","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#17130F;--sand:#2A231C;--sand-deep:#3A3027;--umber:#C9A27E;--ink:#F1E9DD;--stone:#A89A8A;--rule:#3A3128;--ok:#7FC48C;--bad:#F2A39B;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:300 16px/1.55 var(--body)}
+.wrap{max-width:880px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left))}
+h1{font:500 2.2rem/1.1 var(--display);margin:8px 0 4px}
+.sub{color:var(--stone);margin:0 0 20px}
+.login{display:flex;flex-wrap:wrap;gap:10px;padding:16px;background:var(--sand)}
+input[type=password]{font:inherit;padding:12px 14px;border:1px solid var(--sand-deep);background:var(--paper);color:var(--ink);flex:1 1 220px}
+button{font:500 .78rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:13px 16px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.bad{background:transparent;color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.5;cursor:wait}
+.tabs{display:flex;gap:8px;margin:20px 0 12px}
+.tabs button[aria-pressed=true]{background:var(--umber);border-color:var(--umber);color:var(--paper)}
+.msg{padding:12px 14px;background:var(--sand);margin:12px 0}
+.card{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;padding:16px;border:1px solid var(--rule);background:var(--paper);margin-bottom:12px}
+.card img{width:140px;height:140px;object-fit:cover;background:var(--sand)}
+.card .nophoto{width:140px;height:140px;display:grid;place-items:center;background:var(--sand);color:var(--stone);font-size:.8rem}
+.stars{color:var(--umber);letter-spacing:2px}
+.meta{font-size:.88rem;color:var(--stone)}
+blockquote{margin:6px 0 10px;font:500 1.2rem/1.4 var(--display)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:560px){.card{grid-template-columns:minmax(0,1fr)}.card img,.card .nophoto{width:100%;height:220px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="/" style="color:var(--stone)">← holyplaces.co.nz</a>
+  <h1>Reviews</h1>
+  <p class="sub">New reviews wait here until you approve them. Approved reviews appear on the website within about a minute.</p>
+  <form class="login" id="login">
+    <input type="password" id="pw" placeholder="Admin password" autocomplete="current-password" required>
+    <button type="submit">Open reviews</button>
+  </form>
+  <div id="app" hidden>
+    <div class="tabs">
+      <button type="button" class="ghost" data-tab="pending" aria-pressed="true">Waiting for approval</button>
+      <button type="button" class="ghost" data-tab="approved" aria-pressed="false">Live on website</button>
+      <button type="button" class="ghost" id="logout">Lock</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <p class="msg" id="msg" hidden></p>
+</div>
+<script>
+const NAMES = {"nz-hamilton":"Hamilton New Zealand Temple","auckland-nz":"Auckland New Zealand Temple","jesus-christ":"Jesus Christ in Beige","jesus-christ-white":"Jesus Christ in White","nativity":"The Nativity","auckland-key-tags":"5 Pack Auckland Temple Key Tags"};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let pw = ""; try { pw = sessionStorage.getItem("hp-admin") || ""; } catch (e) {}
+let tab = "pending";
+const msg = (t) => { const m = document.getElementById("msg"); m.hidden = !t; m.textContent = t || ""; };
+async function api(method, body, q = "") {
+  const r = await fetch("/api/admin" + q, { method, headers: { "x-admin-password": pw, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong."), { status: r.status });
+  return j;
+}
+async function load() {
+  msg("Loading…");
+  try {
+    const list = await api("GET", null, "?status=" + tab);
+    document.getElementById("login").hidden = true; document.getElementById("app").hidden = false;
+    try { sessionStorage.setItem("hp-admin", pw); } catch (e) {}
+    msg(list.length ? "" : (tab === "pending" ? "No new reviews waiting. You're all caught up." : "No reviews live on the website yet."));
+    document.getElementById("list").innerHTML = list.map(r => `
+      <div class="card">
+        ${r.photo ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(r.photo)}" alt="Customer photo"></a>` : `<div class="nophoto">No photo</div>`}
+        <div>
+          <div class="stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
+          <blockquote>“${esc(r.comment)}”</blockquote>
+          <div class="meta"><b>${esc(r.fullName || r.name)}</b> (shown as ${esc(r.name)}) · ${esc(r.country)}<br>${esc(NAMES[r.product] || r.product)} · ${new Date(r.createdAt).toLocaleString("en-NZ")}</div>
+          <div class="actions" style="margin-top:12px">
+            ${tab === "pending" ? `<button class="ok" data-act="approve" data-url="${esc(r._url)}">Approve</button>` : ""}
+            <button class="bad" data-act="delete" data-url="${esc(r._url)}">${tab === "pending" ? "Delete" : "Remove from website"}</button>
+          </div>
+        </div>
+      </div>`).join("");
+  } catch (e) {
+    if (e.status === 401) { pw = ""; try { sessionStorage.removeItem("hp-admin"); } catch (x) {} document.getElementById("login").hidden = false; document.getElementById("app").hidden = true; }
+    msg(e.message);
+  }
+}
+document.getElementById("login").onsubmit = e => { e.preventDefault(); pw = document.getElementById("pw").value; load(); };
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-pressed", x === b)); load(); });
+document.getElementById("logout").onclick = () => { pw = ""; try { sessionStorage.removeItem("hp-admin"); } catch (e) {} location.reload(); };
+document.getElementById("list").onclick = async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  if (b.dataset.act === "delete" && b.dataset.confirm !== "yes") { b.dataset.confirm = "yes"; b.textContent = "Tap again to confirm"; return; }
+  b.disabled = true;
+  try { await api("POST", { action: b.dataset.act, url: b.dataset.url }); msg(b.dataset.act === "approve" ? "Approved. It will show on the website within about a minute." : "Deleted."); setTimeout(load, 600); }
+  catch (err) { msg(err.message); b.disabled = false; }
+};
+if (pw) load();
+</script>
+</body>
+</html>

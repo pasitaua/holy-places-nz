@@ -334,6 +334,10 @@ a.copy-order{display:flex;align-items:center;justify-content:center;gap:10px;tex
 .rv-check b{font-weight:500}.rv-check em{font-style:normal;color:var(--stone)}
 .rv-check input{accent-color:var(--umber);width:18px;height:18px;vertical-align:-3px;margin-right:8px}
 .rv-photo-box .hint{margin:0}
+.rv-photo-box input[type=file]{font:inherit;font-size:.9rem;max-width:100%}
+.rv-preview{display:block;max-width:220px;max-height:220px;object-fit:cover;border:1px solid var(--sand-deep)}
+.rv-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.form-err a{color:inherit;font-weight:500}
 .rev-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin:-20px -20px 4px;width:calc(100% + 40px);max-width:none}
 .rv-consent input{accent-color:var(--umber);width:18px;height:18px;vertical-align:-3px;margin-right:8px}
 @media (max-width:820px){.rev-in{grid-template-columns:minmax(0,1fr)}}
@@ -893,7 +897,18 @@ function orderMessage(){
 // ---------- Reviews ----------
 // Reviews are added only after the owner approves them. Format:
 // { name: "Mere S.", country: "New Zealand", product: "auckland-nz", rating: 5, comment: "…", date: "2026-12", photo: "img/reviews/mere-s.webp" }  (photo is optional)
-const REVIEW_LIST = (typeof REVIEWS !== "undefined" && Array.isArray(REVIEWS)) ? REVIEWS : [];
+const STATIC_REVIEWS = (typeof REVIEWS !== "undefined" && Array.isArray(REVIEWS)) ? REVIEWS : [];
+let REVIEW_LIST = STATIC_REVIEWS.slice();
+// Approved reviews submitted on the website (live from /api/reviews)
+function loadLiveReviews(){
+  if (!/^https?:/.test(location.protocol)) return;
+  fetch("/api/reviews").then(r => r.ok ? r.json() : []).then(list => {
+    if (!Array.isArray(list) || !list.length) return;
+    REVIEW_LIST = STATIC_REVIEWS.concat(list);
+    renderReviewList();
+    if (PRODUCTS.some(p => p.id === location.hash.slice(1))) route();
+  }).catch(() => {});
+}
 const reviewsFor = id => REVIEW_LIST.filter(r => r.product === id);
 const avgRating = id => { const l = reviewsFor(id); return l.length ? Math.round(l.reduce((t, r) => t + r.rating, 0) / l.length) : 0; };
 const stars = n => `<span class="stars" aria-label="${n} out of 5 stars">${"★".repeat(n)}<span class="stars-off">${"★".repeat(5 - n)}</span></span>`;
@@ -914,30 +929,34 @@ const reviewView = document.getElementById("review-view");
 function renderReviewForm(){
   reviewEl.innerHTML = `
     <button class="back" type="button" id="rv-back">← Back to the shop</button>
-    <div class="rv-wrap">
+    <div class="rv-wrap" id="rv-wrap">
       <h2 class="co-title" tabindex="-1">Leave a review</h2>
-      <p class="rv-intro">Thank you for supporting Holy Places NZ. Your review is sent to us on WhatsApp, and we'll add it to the website once we've read it.</p>
+      <p class="rv-intro">Thank you for supporting Holy Places NZ. Your review comes to us first, and we'll add it to the website once we've read it.</p>
       <div class="fields">
-        <div class="field wide"><label for="rv-name">Your name <abbr title="required">*</abbr></label><input id="rv-name" autocomplete="name"><span class="err" id="rverr-name"></span><small class="hint">We'll show your first name and last initial, e.g. "Mere S."</small></div>
-        <div class="field"><label for="rv-country">Country you live in <abbr title="required">*</abbr></label><input id="rv-country" autocomplete="country-name" value="New Zealand"><span class="err" id="rverr-country"></span></div>
+        <div class="field wide"><label for="rv-name">Your name <abbr title="required">*</abbr></label><input id="rv-name" autocomplete="name" maxlength="60"><span class="err" id="rverr-name"></span><small class="hint">We'll show your first name and last initial, e.g. "Mere S."</small></div>
+        <div class="field"><label for="rv-country">Country you live in <abbr title="required">*</abbr></label><input id="rv-country" autocomplete="country-name" value="New Zealand" maxlength="60"><span class="err" id="rverr-country"></span></div>
         <div class="field"><label for="rv-product">Which piece did you buy from us? <abbr title="required">*</abbr></label>
           <select id="rv-product"><option value="">Choose a piece</option>${PRODUCTS.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select><span class="err" id="rverr-product"></span></div>
         <fieldset class="field wide rv-rating"><legend>Your rating <abbr title="required">*</abbr></legend>
           <div class="star-input">${[5,4,3,2,1].map(n => `<input type="radio" name="rv-rating" id="rv-r${n}" value="${n}"><label for="rv-r${n}" title="${n} star${n > 1 ? "s" : ""}">★</label>`).join("")}</div>
           <span class="err" id="rverr-rating"></span></fieldset>
-        <div class="field wide"><label for="rv-comment">Your comment <abbr title="required">*</abbr></label><textarea id="rv-comment" rows="4" placeholder="What do you love about it? Where do you keep it? Who did you give it to?"></textarea><span class="err" id="rverr-comment"></span></div>
+        <div class="field wide"><label for="rv-comment">Your comment <abbr title="required">*</abbr></label><textarea id="rv-comment" rows="4" maxlength="1000" placeholder="What do you love about it? Where do you keep it? Who did you give it to?"></textarea><span class="err" id="rverr-comment"></span></div>
         <div class="field wide rv-photo-box">
-          <label class="rv-check" for="rv-photo"><input type="checkbox" id="rv-photo"> <span><b>I'll add a photo</b> of my piece <em>(optional)</em></span></label>
-          <p class="hint">We'd love to see where it lives. After WhatsApp opens, tap <b>📎</b> or <b>📷</b> and add your photo before you send.</p>
+          <label for="rv-file"><b>Add a photo of your piece</b> <em>(optional)</em></label>
+          <input type="file" id="rv-file" accept="image/*">
+          <img id="rv-preview" class="rv-preview" alt="Your photo" hidden>
+          <span class="err" id="rverr-file"></span>
+          <p class="hint">We'd love to see where it lives in your home.</p>
         </div>
-        <label class="field wide rv-consent" for="rv-consent"><span><input type="checkbox" id="rv-consent"> I'm happy for my review, photo (if I send one), first name and country to appear on the Holy Places NZ website. <abbr title="required">*</abbr></span><span class="err" id="rverr-consent"></span></label>
+        <div class="rv-hp" aria-hidden="true"><label for="rv-website">Website</label><input id="rv-website" tabindex="-1" autocomplete="off"></div>
+        <label class="field wide rv-consent" for="rv-consent"><span><input type="checkbox" id="rv-consent"> I'm happy for my review, photo (if I add one), first name and country to appear on the Holy Places NZ website. <abbr title="required">*</abbr></span><span class="err" id="rverr-consent"></span></label>
       </div>
-      <a class="wa-btn" id="send-review" href="#" target="_blank" rel="noopener">Send review on WhatsApp</a>
+      <button class="wa-btn" type="button" id="send-review">Submit review</button>
       <p class="form-err" id="rv-form-err" role="alert" hidden></p>
-      <p class="wa-note" id="rv-note">WhatsApp opens with your review written out. Just tap Send.</p>
+      <p class="wa-note" id="rv-note">Reviews are checked before they appear on the website.</p>
     </div>`;
   document.getElementById("rv-back").onclick = () => { location.hash = ""; setTimeout(() => document.getElementById("reviews").scrollIntoView(), 0); };
-  const sendBtn = document.getElementById("send-review");
+  let photoData = null;
   const read = () => ({
     name: document.getElementById("rv-name").value.trim(),
     country: document.getElementById("rv-country").value.trim(),
@@ -945,20 +964,36 @@ function renderReviewForm(){
     rating: +((reviewEl.querySelector('input[name="rv-rating"]:checked') || {}).value || 0),
     comment: document.getElementById("rv-comment").value.trim(),
     consent: document.getElementById("rv-consent").checked,
-    photo: document.getElementById("rv-photo").checked
+    website: document.getElementById("rv-website").value
   });
-  const update = () => {
-    const v = read(), p = findP(v.product);
-    const msg = [`Hi ${ORDER_NAME.split(" ")[0]}, here's my review for Holy Places NZ:`, ``,
-      `${"⭐".repeat(v.rating)} (${v.rating}/5)`, `Piece: ${p ? p.name : ""}`, ``, `"${v.comment}"`, ``,
-      `Name: ${v.name}`, `Country: ${v.country}`, ...(v.photo ? [``, `📷 I'm adding a photo of my piece to this message.`] : []), ``, `I'm happy for my review${v.photo ? " and photo" : ""} to appear on the website.`].join("\n");
-    sendBtn.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
+  const clearErr = k => { const e = document.getElementById("rverr-" + k); if (e) e.textContent = ""; };
+  reviewEl.querySelectorAll("input, select, textarea").forEach(el => { el.addEventListener("input", () => {
+    clearErr(el.id.startsWith("rv-r") ? "rating" : el.id.slice(3)); el.removeAttribute("aria-invalid"); }); });
+  // Shrink the photo on the phone before sending (max 1600px, JPEG)
+  document.getElementById("rv-file").onchange = e => {
+    const file = e.target.files[0]; const prev = document.getElementById("rv-preview"); photoData = null; prev.hidden = true; clearErr("file");
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { document.getElementById("rverr-file").textContent = "Please choose a photo (JPEG or PNG)."; return; }
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      photoData = c.toDataURL("image/jpeg", 0.82); prev.src = photoData; prev.hidden = false; URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { document.getElementById("rverr-file").textContent = "That photo couldn't be opened. Please try another."; URL.revokeObjectURL(url); };
+    img.src = url;
   };
-  reviewEl.querySelectorAll("input, select, textarea").forEach(el => { el.oninput = el.onchange = () => {
-    const k = el.id.startsWith("rv-r") ? "rating" : el.id.slice(3); const e = document.getElementById("rverr-" + k); if (e) e.textContent = ""; el.removeAttribute("aria-invalid"); update(); }; });
-  sendBtn.onclick = e => {
+  const whatsappFallback = v => {
+    const p = findP(v.product);
+    const msg = [`Hi ${ORDER_NAME.split(" ")[0]}, here's my review for Holy Places NZ:`, ``, `${"⭐".repeat(v.rating)} (${v.rating}/5)`, `Piece: ${p ? p.name : ""}`, ``, `"${v.comment}"`, ``,
+      `Name: ${v.name}`, `Country: ${v.country}`, ``, `I'm happy for my review to appear on the website.`].join("\n");
+    return "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
+  };
+  const btn = document.getElementById("send-review");
+  btn.onclick = async () => {
     const v = read(); const bad = [];
-    if (v.name.split(/\s+/).filter(Boolean).length < 1) bad.push(["name", "Please enter your name."]);
+    if (!v.name) bad.push(["name", "Please enter your name."]);
     if (!v.country) bad.push(["country", "Please enter the country you live in."]);
     if (!v.product) bad.push(["product", "Please choose the piece you're reviewing."]);
     if (!v.rating) bad.push(["rating", "Please choose a star rating."]);
@@ -966,16 +1001,29 @@ function renderReviewForm(){
     if (!v.consent) bad.push(["consent", "Please tick the box so we can show your review."]);
     const err = document.getElementById("rv-form-err");
     if (bad.length){
-      e.preventDefault();
       bad.forEach(([k, m]) => { document.getElementById("rverr-" + k).textContent = m; const el = document.getElementById("rv-" + k); if (el) el.setAttribute("aria-invalid", "true"); });
       err.hidden = false; err.textContent = "Please fill in the highlighted details.";
       const first = document.getElementById("rv-" + bad[0][0]) || reviewEl.querySelector('input[name="rv-rating"]'); first.focus(); first.scrollIntoView({ block: "center" });
       return;
     }
-    err.hidden = true; update();
-    document.getElementById("rv-note").textContent = v.photo ? "Thank you! In WhatsApp, tap 📎 or 📷 to add your photo, then tap Send." : "Thank you! If WhatsApp didn't open, message us on 027 300 2253.";
+    err.hidden = true; btn.disabled = true; btn.textContent = "Sending…";
+    try {
+      const r = await fetch("/api/reviews", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...v, photo: photoData }) });
+      if (r.status === 503 || r.status === 404) throw Object.assign(new Error("offline"), { fallback: true });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
+      document.getElementById("rv-wrap").innerHTML = `
+        <h2 class="co-title" tabindex="-1">Thank you, ${esc(v.name.split(" ")[0])}!</h2>
+        <p class="rv-intro">Your review has been sent. We'll read it and add it to the website soon.</p>
+        <a class="btn-dark" href="#">Back to the shop</a>`;
+      document.querySelector("#rv-wrap h2").focus();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Submit review"; err.hidden = false;
+      if (e.fallback || e instanceof TypeError) {
+        err.innerHTML = `We couldn't send your review just now. <a href="${whatsappFallback(v)}" target="_blank" rel="noopener">Send it on WhatsApp instead</a>${photoData ? " (you can add your photo there)" : ""}.`;
+      } else err.textContent = e.message;
+    }
   };
-  update();
 }
 
 const cartView = document.getElementById("cart-view");
@@ -1014,6 +1062,7 @@ function route(){
 addEventListener("hashchange", route);
 if (!saleLive()) { document.getElementById("hero-sale").hidden = true; document.getElementById("hero-sale-sep").hidden = true; }
 renderReviewList();
+loadLiveReviews();
 saveCart();
 document.getElementById("shop-btn").addEventListener("click", () => {
   document.getElementById("collection").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
