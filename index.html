@@ -381,6 +381,14 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .rev-photo-link{display:block}
 .rv-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form-err a{color:inherit;font-weight:500}
+.addon{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:16px;padding:12px;background:var(--sand);border:1px solid var(--sand-deep)}
+.addon img{width:72px;height:72px;object-fit:contain;background:var(--paper);padding:4px}
+.addon-text{display:grid;gap:2px;font-size:.92rem;line-height:1.35}
+.addon-text span{color:var(--stone)}
+.addon-text .addon-eyebrow{font:500 .7rem/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--umber)}
+.addon-btn{font:500 .78rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:13px 18px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+.addon-btn:hover{background:var(--umber);border-color:var(--umber)}
+@media (max-width:520px){.addon{grid-template-columns:56px minmax(0,1fr)}.addon img{width:56px;height:56px}.addon-btn{grid-column:1 / -1;width:100%}}
 .sent .eyebrow{font:500 .75rem/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--umber);margin:0 0 10px}
 .sent-again{font-size:.92rem;color:var(--stone)}
 .sent-again a{color:var(--umber);font-weight:500}
@@ -474,6 +482,8 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 // Catalogue data. Add a new object here for each product. The first image is the catalogue photo.
 // Product list lives in products.js so prices and stock can be updated on their own.
 // The three pieces standing in the homepage banner: [product id, short label], left to right.
+// The piece suggested at checkout (hidden if it is already in the cart or sold out).
+const ADDON = "auckland-key-tags";
 const HERO = [["auckland-nz", "Auckland Temple"], ["jesus-christ-white", "Jesus Christ"], ["nz-hamilton", "Hamilton Temple"]];
 const ORDER_PHONE = "027 300 2253";
 const ORDER_NAME = "Pasitaua Haufano";
@@ -650,7 +660,10 @@ let lastOrder = null; // { ref, msg } after an order is sent
 let cart = store.get("tc-cart", []).filter(l => PRODUCTS.some(p => p.id === l.id) && l.qty > 0)
   .map(l => ({ ...l, qty: Math.min(l.qty, maxQty(findP(l.id))) })).filter(l => l.qty > 0);
 const cartCount = () => cart.reduce((n, l) => n + l.qty, 0);
-const shipTotal = sh => cart.reduce((t, l) => t + shipRate(findP(l.id), sh) * l.qty, 0);
+// Small pieces (freeWithBox) ship free when they go in the same box as a temple or figure
+const hasBox = () => cart.some(l => !findP(l.id).freeWithBox);
+const lineShip = (l, sh) => findP(l.id).freeWithBox && hasBox() ? 0 : shipRate(findP(l.id), sh) * l.qty;
+const shipTotal = sh => cart.reduce((t, l) => t + lineShip(l, sh), 0);
 const shipLabel = sh => sh.pickup ? "Free" : sh.quote ? "To be confirmed" : money(shipTotal(sh));
 const subtotal = () => cart.reduce((t, l) => t + nowPrice(findP(l.id)) * l.qty, 0);
 function saveCart(){
@@ -692,6 +705,21 @@ const field = (id, label, opts = {}) => `
     <span class="err" id="err-${id}"></span>
   </div>`;
 
+// Checkout suggestion: offer the key tags if they're not in the cart yet
+function addonCard(){
+  const p = findP(ADDON);
+  if (!p || p.price == null || maxQty(p) <= 0 || cart.some(l => l.id === ADDON)) return "";
+  return `
+          <div class="addon">
+            <img src="${esc(p.images[0].src)}" alt="">
+            <div class="addon-text">
+              <span class="addon-eyebrow">Add to your order?</span>
+              <b>${esc(p.name)}</b>
+              <span>${nzd(nowPrice(p))}${hasBox() ? " · ships free in the same box" : ""}. Lovely for gifts, keys and bags.</span>
+            </div>
+            <button type="button" class="addon-btn" id="addon-add" aria-label="Add ${esc(p.name)} to your order">Add</button>
+          </div>`;
+}
 function renderCart(){
   if (!cart.length && lastOrder){
     cartEl.innerHTML = `
@@ -745,6 +773,7 @@ function renderCart(){
                 <span class="line-total">${nzd(nowPrice(p) * l.qty)}</span>
               </li>`; }).join("")}
           </ul>
+          ${addonCard()}
         </section>
 
         <section class="co-sec">
@@ -754,10 +783,10 @@ function renderCart(){
               <label class="ship-opt">
                 <input type="radio" name="co-ship" value="${r.id}" ${form.ship === r.id ? "checked" : ""}>
                 <span class="so-body"><b>${esc(r.where)}</b><small>${esc(r.sub)}</small></span>
-                <span class="so-cost">${r.pickup ? "Free" : r.quote ? "Quoted" : money(cart.reduce((t, l) => t + shipRate(findP(l.id), r) * l.qty, 0))}${r.free ? "" : r.quote ? "<small>after address</small>" : "<small>for your order</small>"}</span>
+                <span class="so-cost">${r.pickup ? "Free" : r.quote ? "Quoted" : money(shipTotal(r))}${r.free ? "" : r.quote ? "<small>after address</small>" : "<small>for your order</small>"}</span>
               </label>`).join("")}
           </div>
-          <p class="ship-note">Shipping is charged per piece and includes packaging. Rural (RD) addresses add $6, and overseas shipping is quoted. We'll confirm before you pay.</p>
+          <p class="ship-note">Shipping is charged per piece and includes packaging. Key tags ship free in the same box as a temple or figure. Rural (RD) addresses add $6, and overseas shipping is quoted. We'll confirm before you pay.</p>
         </section>
 
         <section class="co-sec">
@@ -814,6 +843,8 @@ function renderCart(){
     const l = cart.find(x => x.id === b.dataset.id);
     l.qty = Math.min(maxQty(findP(l.id)), Math.max(1, l.qty + +b.dataset.d)); saveCart(); renderCart();
   });
+  const addBtn = document.getElementById("addon-add");
+  if (addBtn) addBtn.onclick = () => { const p = findP(ADDON); if (addToCart(p.id, 1)) { renderCart(); toast(`${p.name} added to your order`); } };
   cartEl.querySelectorAll(".remove").forEach(b => b.onclick = () => {
     cart = cart.filter(x => x.id !== b.dataset.rm); saveCart(); renderCart();
     if (cart.length) toast("Removed from your cart");

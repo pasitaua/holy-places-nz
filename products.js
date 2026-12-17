@@ -84,6 +84,7 @@ var PRODUCTS = [
     category: "Key tags",
     base: false,   // no display base
     shipRates: { north: 9.60, south: 9.60 }, // NZ Post XS Economy $5.60 + $3 packaging + $1 printing
+    freeWithBox: true, // ships free in the same box when the order has a temple or figure
     material: "Marble",
     dims: { width: 43, length: 54, thickness: 4 }, // mm
     images: [
