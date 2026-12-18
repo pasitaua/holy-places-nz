@@ -4,7 +4,7 @@ var PRODUCTS = [
     stock: 9,      // number left; 0 = out of stock
     name: "Hamilton New Zealand Temple",
     price: 145,    // full price
-    salePrice: 120, // Christmas special (ends automatically after SALE_ENDS)
+    salePrice: 109, // Christmas special (ends automatically after SALE_ENDS)
     description: "3D-printed matte white temple on a marble base, with the tall spire, window columns and front steps of the Hamilton temple in fine detail.",
     category: "Temple model",
     material: "Matte white PLA, marble base",
@@ -20,7 +20,7 @@ var PRODUCTS = [
     stock: 12,      // number left; 0 = out of stock
     name: "Auckland New Zealand Temple",
     price: 145,    // full price
-    salePrice: 120, // Christmas special (ends automatically after SALE_ENDS)
+    salePrice: 109, // Christmas special (ends automatically after SALE_ENDS)
     description: "3D-printed matte white temple on a marble base, with the stepped spire, tall arched front window and columned sides of the Auckland temple in fine detail.",
     category: "Temple model",
     material: "Matte white PLA, marble base",
