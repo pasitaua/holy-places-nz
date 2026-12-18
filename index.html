@@ -322,15 +322,48 @@ a.copy-order{display:flex;align-items:center;justify-content:center;gap:10px;tex
 .rev-head h2{font-family:var(--display);font-weight:400;font-size:clamp(2.2rem,4.6vw,3.4rem);line-height:1.02;margin:0}
 .rev-head p{margin:0;color:var(--stone)}
 .btn-dark{text-decoration:none;display:inline-block}
-.rev-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px;min-width:0}
-.rev-list-sm{grid-template-columns:minmax(0,1fr)}
-.rev-card{margin:0;display:grid;align-content:start;align-self:start;gap:10px;padding:20px;background:var(--paper);border:1px solid var(--rule)}
-.rev-card blockquote{margin:0;font-family:var(--display);font-size:1.2rem;line-height:1.4}
-.rev-card figcaption{font-size:.88rem;color:var(--stone)}
-.rev-card figcaption span{display:block;margin-top:2px}
-.rev-card figcaption b{color:var(--ink);font-weight:500}
-.stars{color:var(--umber);letter-spacing:2px;font-size:1rem}
+.rev-list{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-width:0}
+.rev-card{margin:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);background:var(--paper);border:1px solid var(--rule);box-shadow:0 18px 40px -28px rgba(60,40,20,.45);overflow:hidden}
+.rev-card.no-media{grid-template-columns:minmax(0,1fr)}
+.rev-media{display:grid;align-content:start;gap:10px;padding:14px;background:var(--sand);min-width:0}
+.rev-main{display:block;padding:0;border:0;background:var(--paper);cursor:zoom-in;line-height:0}
+.rev-main img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
+.rev-thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.rev-thumb{padding:0;border:2px solid transparent;background:var(--paper);cursor:pointer;line-height:0;opacity:.7;transition:opacity .2s,border-color .2s}
+.rev-thumb img{width:60px;height:60px;object-fit:cover;display:block}
+.rev-thumb[aria-pressed=true]{border-color:var(--umber);opacity:1}
+.rev-thumb:hover{opacity:1}
+.rev-body{position:relative;display:grid;align-content:start;gap:16px;padding:clamp(22px,3vw,36px);min-width:0}
+.rev-body::before{content:"“";position:absolute;top:-6px;right:20px;font:400 7rem/1 var(--display);color:var(--sand-deep);pointer-events:none}
+.stars{color:#B58A4C;letter-spacing:2px;font-size:1rem}
 .stars-off{color:var(--sand-deep)}
+.rev-card .stars{font-size:1.15rem;letter-spacing:3px}
+.rev-card blockquote{position:relative;margin:0;font-family:var(--display);font-weight:500;font-size:clamp(1.35rem,2.2vw,1.7rem);line-height:1.32;color:var(--ink)}
+.rev-who{display:flex;align-items:center;gap:12px}
+.rev-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--umber);color:var(--paper);font:500 1.1rem/1 var(--display);flex:none}
+.rev-who b{display:block;font-weight:500;color:var(--ink)}
+.rev-who small{display:block;font-size:.85rem;color:var(--stone)}
+.rev-bought{display:grid;gap:8px;padding-top:16px;border-top:1px solid var(--rule)}
+.rev-bought > span{font:500 .7rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
+.rev-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rev-chip{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;background:var(--sand);color:var(--ink);text-decoration:none;font-size:.86rem;line-height:1.2;border:1px solid transparent;transition:border-color .2s}
+.rev-chip:hover{border-color:var(--umber)}
+.rev-chip img{width:32px;height:32px;object-fit:contain;background:var(--paper)}
+.rev-more{justify-self:start}
+.rev-summary{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--paper);border:1px solid var(--rule)}
+.rev-summary .big{font:400 2.6rem/1 var(--display);color:var(--ink)}
+.rev-summary .stars{font-size:1.1rem;letter-spacing:3px}
+.rev-summary small{display:block;font-size:.85rem;color:var(--stone);margin-top:2px}
+.rev-list-sm .rev-card{grid-template-columns:minmax(0,1fr);box-shadow:none}
+.rev-list-sm .rev-main img{max-height:380px}
+.rev-list-sm .rev-body{padding:20px}
+.rev-list-sm .rev-card blockquote{font-size:1.25rem}
+.rev-list-sm .rev-body::before{font-size:5rem}
+@media (max-width:680px){.rev-card{grid-template-columns:minmax(0,1fr)}.rev-main img{max-height:440px}}
+.lightbox{padding:0;border:0;background:transparent;max-width:min(94vw,1100px);max-height:92vh}
+.lightbox::backdrop{background:rgba(20,15,10,.86)}
+.lightbox img{display:block;max-width:min(94vw,1100px);max-height:86vh;object-fit:contain}
+.lightbox button{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);font-size:1.4rem;cursor:pointer}
 .rev-empty{margin:0;padding:24px;border:1px dashed var(--sand-deep);color:var(--stone);background:var(--paper)}
 .rev-cta{margin:0;font-size:.92rem;color:var(--stone)}
 .rev-cta a{color:var(--umber);font-weight:500}
@@ -360,10 +393,8 @@ a.copy-order{display:flex;align-items:center;justify-content:center;gap:10px;tex
 .rv-piece:has(input:checked){border-color:var(--ink);background:var(--sand)}
 .rv-piece input{accent-color:var(--umber);width:18px;height:18px;flex:none;margin:0}
 .rv-piece img{width:40px;height:40px;object-fit:contain;flex:none}
-.rev-thumbs{display:flex;gap:6px;margin-top:-4px}
-.rev-thumbs img{width:56px;height:56px;object-fit:cover;border:1px solid var(--rule)}
-.rev-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin:-20px -20px 4px;width:calc(100% + 40px);max-width:none}
 .rv-consent input{accent-color:var(--umber);width:18px;height:18px;vertical-align:-3px;margin-right:8px}
+@media (min-width:821px){.rev-head{position:sticky;top:110px}}
 @media (max-width:820px){.rev-in{grid-template-columns:minmax(0,1fr)}}
 footer{border-top:1px solid var(--rule)}
 footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:.8rem;color:var(--stone)}
@@ -378,7 +409,6 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .rv-prev{position:relative;width:110px;height:110px}
 .rv-prev img{width:100%;height:100%;object-fit:cover;border:1px solid var(--sand-deep)}
 .rv-prev button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);font-size:1.1rem;line-height:1;cursor:pointer}
-.rev-photo-link{display:block}
 .rv-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form-err a{color:inherit;font-weight:500}
 .addon{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:16px;padding:12px;background:var(--sand);border:1px solid var(--sand-deep)}
@@ -448,12 +478,14 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
       <div class="rev-head">
         <span class="eyebrow">Reviews</span>
         <h2 id="rev-title">What our customers say</h2>
+        <div class="rev-summary" id="rev-summary" hidden></div>
         <p>Have one of our pieces at home? We'd love to hear what it means to you.</p>
         <a class="btn-dark" href="#review">Leave a review</a>
       </div>
       <div class="rev-list" id="rev-list"></div>
     </div>
   </section>
+  <dialog class="lightbox" id="lightbox" aria-label="Customer photo"><img alt=""><button type="button" aria-label="Close photo">×</button></dialog>
 </div>
 
 <div id="review-view" hidden>
@@ -1042,19 +1074,55 @@ const revPhotos = r => Array.isArray(r.photos) && r.photos.length ? r.photos : (
 const reviewsFor = id => REVIEW_LIST.filter(r => revProducts(r).includes(id));
 const avgRating = id => { const l = reviewsFor(id); return l.length ? Math.round(l.reduce((t, r) => t + r.rating, 0) / l.length) : 0; };
 const stars = n => `<span class="stars" aria-label="${n} out of 5 stars">${"★".repeat(n)}<span class="stars-off">${"★".repeat(5 - n)}</span></span>`;
-const reviewCard = r => { const ps = revProducts(r).map(findP).filter(Boolean), ph = revPhotos(r); return `
-  <figure class="rev-card">
-    ${ph.length ? `<a class="rev-photo-link" href="${esc(ph[0])}" target="_blank" rel="noopener"><img class="rev-photo" src="${esc(ph[0])}" alt="Customer photo of their ${esc(ps[0] ? ps[0].name : "piece")}" loading="lazy"></a>` : ""}
-    ${ph.length > 1 ? `<div class="rev-thumbs">${ph.slice(1).map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Customer photo ${k + 2}" loading="lazy"></a>`).join("")}</div>` : ""}
-    ${stars(r.rating)}
-    <blockquote>“${esc(r.comment)}”</blockquote>
-    <figcaption><b>${esc(r.name)}</b> · ${esc(r.country)}${ps.length ? `<span>${ps.length > 1 ? "Bought: " : ""}${ps.map(p => esc(p.name)).join(" + ")}</span>` : ""}</figcaption>
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const revDate = r => { const m = /^(\d{4})-(\d{2})/.exec(r.date || r.createdAt || ""); return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : ""; };
+const reviewCard = r => { const ps = revProducts(r).map(findP).filter(Boolean), ph = revPhotos(r), when = revDate(r); return `
+  <figure class="rev-card${ph.length ? "" : " no-media"}">
+    ${ph.length ? `<div class="rev-media">
+      <button type="button" class="rev-main" aria-label="View photo larger"><img src="${esc(ph[0])}" alt="Photo from ${esc(r.name)} of their ${esc(ps[0] ? ps[0].name : "piece")}" loading="lazy"></button>
+      ${ph.length > 1 ? `<div class="rev-thumbs">${ph.map((u, k) => `<button type="button" class="rev-thumb" data-src="${esc(u)}" aria-pressed="${k === 0}" aria-label="Show photo ${k + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+    </div>` : ""}
+    <div class="rev-body">
+      ${stars(r.rating)}
+      <blockquote>${esc(r.comment)}</blockquote>
+      <figcaption class="rev-who"><span class="rev-avatar" aria-hidden="true">${esc((r.name || "?").trim()[0].toUpperCase())}</span><span><b>${esc(r.name)}</b><small>${esc(r.country)}${when ? " · " + when : ""}</small></span></figcaption>
+      ${ps.length ? `<div class="rev-bought"><span>Purchased</span><div class="rev-chips">${ps.map(p => `<a class="rev-chip" href="#${p.id}"><img src="${esc(p.images[0].src)}" alt="">${esc(p.name)}</a>`).join("")}</div></div>` : ""}
+    </div>
   </figure>`; };
+let showAllReviews = false;
 function renderReviewList(){
-  const el = document.getElementById("rev-list");
-  el.innerHTML = REVIEW_LIST.length ? REVIEW_LIST.map(reviewCard).join("")
+  const el = document.getElementById("rev-list"), sum = document.getElementById("rev-summary");
+  const n = REVIEW_LIST.length;
+  sum.hidden = !n;
+  if (n){
+    const avg = REVIEW_LIST.reduce((t, r) => t + r.rating, 0) / n;
+    sum.innerHTML = `<span class="big">${avg.toFixed(1)}</span><span>${stars(Math.round(avg))}<small>from ${n} customer review${n === 1 ? "" : "s"}</small></span>`;
+  }
+  const shown = showAllReviews ? REVIEW_LIST : REVIEW_LIST.slice(0, 3);
+  el.innerHTML = n ? shown.map(reviewCard).join("") + (n > shown.length ? `<button type="button" class="btn-dark rev-more" id="rev-more">Show all ${n} reviews</button>` : "")
     : `<p class="rev-empty">No reviews yet. Be the first to share your experience.</p>`;
+  const more = document.getElementById("rev-more");
+  if (more) more.onclick = () => { showAllReviews = true; renderReviewList(); };
 }
+// Review photos: thumbnails swap the main photo; tapping the main photo opens it full size
+document.addEventListener("click", e => {
+  const t = e.target.closest(".rev-thumb");
+  if (t){
+    const media = t.closest(".rev-media");
+    media.querySelector(".rev-main img").src = t.dataset.src;
+    media.querySelectorAll(".rev-thumb").forEach(x => x.setAttribute("aria-pressed", x === t));
+    return;
+  }
+  const m = e.target.closest(".rev-main");
+  if (m){
+    const box = document.getElementById("lightbox"), img = m.querySelector("img");
+    box.querySelector("img").src = img.src; box.querySelector("img").alt = img.alt;
+    if (box.showModal) box.showModal(); else window.open(img.src, "_blank", "noopener");
+  }
+});
+(() => { const box = document.getElementById("lightbox");
+  box.querySelector("button").onclick = () => box.close();
+  box.addEventListener("click", e => { if (e.target === box) box.close(); }); })();
 const reviewEl = document.getElementById("review");
 const reviewView = document.getElementById("review-view");
 function renderReviewForm(){
