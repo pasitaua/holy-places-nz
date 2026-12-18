@@ -65,7 +65,7 @@ var PRODUCTS = [
     stock: 0,      // number left; 0 = out of stock
     name: "The Nativity",
     price: 60,     // full price
-    salePrice: 40, // Christmas special (ends automatically after SALE_ENDS)
+    salePrice: 55, // Christmas special (ends automatically after SALE_ENDS)
     description: "3D-printed white nativity scene: Mary and Joseph with the baby Jesus in the manger, beneath an arch crowned by the star of Bethlehem, on a round base.",
     category: "Figure",
     material: "PLA, white",
