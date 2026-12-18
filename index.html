@@ -411,6 +411,10 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .rv-prev button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);font-size:1.1rem;line-height:1;cursor:pointer}
 .rv-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form-err a{color:inherit;font-weight:500}
+.co-optin{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;background:var(--sand);font-size:.92rem;line-height:1.45;cursor:pointer}
+.co-optin input{accent-color:var(--umber);width:18px;height:18px;margin:2px 0 0;flex:none}
+.co-optin b{font-weight:500}
+.privacy-note{margin:10px 0 0;font-size:.78rem;line-height:1.45;color:var(--stone)}
 .addon{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:16px;padding:12px;background:var(--sand);border:1px solid var(--sand-deep)}
 .addon img{width:72px;height:72px;object-fit:contain;background:var(--paper);padding:4px}
 .addon-text{display:grid;gap:2px;font-size:.92rem;line-height:1.35}
@@ -840,6 +844,7 @@ function renderCart(){
           </div>
           <p class="pickup-note" id="pickup-note">No address needed. We'll message you to arrange a pick-up time in Pukekohe.</p>
           <div class="fields">${field("notes", "Notes for your order", { area: true, wide: true })}</div>
+          <label class="co-optin" for="co-marketing"><input type="checkbox" id="co-marketing" ${form.marketing ? "checked" : ""}> <span><b>Email me about new pieces and specials.</b> A few emails a year. Unsubscribe anytime.</span></label>
         </section>
       </div>
 
@@ -866,6 +871,7 @@ function renderCart(){
           </a>
           <p class="form-err" id="form-err" role="alert" hidden></p>
           <p class="wa-note">Your full order is written out for you. Tap Send and we'll reply to confirm shipping and payment.</p>
+          <p class="privacy-note">We keep your details to process your order, and only email you offers if you ticked the box. We never sell or share them. Message us anytime to see, change or delete them.</p>
         </div>
       </aside>
     </div>`;
@@ -881,7 +887,7 @@ function renderCart(){
     cart = cart.filter(x => x.id !== b.dataset.rm); saveCart(); renderCart();
     if (cart.length) toast("Removed from your cart");
   });
-  cartEl.querySelectorAll('input[name="co-ship"], input[name="co-pay"]').forEach(r => r.onchange = updateCheckout);
+  cartEl.querySelectorAll('input[name="co-ship"], input[name="co-pay"], #co-marketing').forEach(r => r.onchange = updateCheckout);
   cartEl.querySelectorAll(".field input, .field textarea").forEach(el => el.oninput = () => {
     el.removeAttribute("aria-invalid"); document.getElementById("err-" + el.id.slice(3)).textContent = "";
     updateCheckout();
@@ -897,6 +903,7 @@ function readForm(){
   ["name","phone","email","street","suburb","city","postcode","country","notes"].forEach(k => {
     const el = document.getElementById("co-" + k); if (el) form[k] = el.value.trim();
   });
+  const mk = document.getElementById("co-marketing"); if (mk) form.marketing = mk.checked;
   store.set("tc-form", form);
 }
 function shipOpt(){ return SHIPPING.find(r => r.id === form.ship) || SHIPPING[0]; }
@@ -989,8 +996,10 @@ async function reserveOrder(){
   const sh = shipOpt();
   try {
     const r = await fetch("/api/order", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ items: cart.map(l => ({ id: l.id, qty: l.qty })), name: form.name, ship: sh.pickup ? "Pick-up" : sh.where,
-        pay: form.pay, total: money(subtotal() + shipTotal(sh)) + (sh.quote ? " + shipping" : ""), website: "" }) });
+      body: JSON.stringify({ items: cart.map(l => ({ id: l.id, qty: l.qty })), ship: sh.pickup ? "Pick-up" : sh.where,
+        name: form.name, phone: form.phone, email: form.email, notes: form.notes, marketing: !!form.marketing,
+        ...(sh.pickup ? {} : { street: form.street, suburb: form.suburb, city: form.city, postcode: form.postcode, country: form.country }),
+        pay: form.pay, total: money(subtotal() + shipTotal(sh)) + (sh.quote ? " + shipping" : ""), amount: subtotal() + shipTotal(sh), website: "" }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 409) return { short: j.short || [], stock: j.stock };
     if (r.ok && j.ref) return { ref: j.ref, stock: j.stock };

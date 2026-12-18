@@ -1,10 +1,10 @@
 // Reserve stock when a customer sends an order.
-// POST /api/order { items: [{ id, qty }], name, ship, pay, total, website }
+// POST /api/order { items: [{ id, qty }], name, phone, email, street, suburb, city, postcode, country,
+//                   notes, marketing, ship, pay, total, amount, website }
 // -> 200 { ref, stock }   or   409 { error, short: [{ id, name, available }], stock }
-// Only the order number, first name + initial, pieces and total are stored here.
-// Phone, email and address go to the owner on WhatsApp / email only.
+// The order (with the customer's details) and the customer record are stored encrypted.
 import { randomInt } from "node:crypto";
-import { configured, changeStock, getStock, saveOrder, displayName, clean } from "./_lib.js";
+import { configured, changeStock, getStock, saveOrder, displayName, clean, customerId, upsertCustomer } from "./_lib.js";
 
 class Short extends Error { constructor(short) { super("short"); this.short = short; } }
 
@@ -17,6 +17,14 @@ export default async function handler(req, res) {
   if (b.website) return res.status(200).json({ ref: "HP-00000" }); // bots fill the hidden field
   const name = clean(b.name, 80);
   if (name.split(" ").filter(Boolean).length < 2) return res.status(400).json({ error: "Please enter your full name." });
+  const email = clean(b.email, 120).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Please check your email address." });
+  const contact = {
+    name, email, phone: clean(b.phone, 40),
+    street: clean(b.street, 120), suburb: clean(b.suburb, 80), city: clean(b.city, 80),
+    postcode: clean(b.postcode, 20), country: clean(b.country, 60)
+  };
+  const marketing = b.marketing === true;
   if (!Array.isArray(b.items) || !b.items.length || b.items.length > 20) return res.status(400).json({ error: "Your cart is empty." });
 
   const want = new Map();
@@ -52,9 +60,13 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Could not reserve your pieces." });
   }
 
+  const amount = Number(b.amount);
   const order = {
     ref, name: displayName(name), items: reserved.result,
     ship: clean(b.ship, 60), pay: clean(b.pay, 30), total: clean(b.total, 40),
+    amount: Number.isFinite(amount) && amount >= 0 && amount < 100000 ? Math.round(amount * 100) / 100 : null,
+    customer: { ...contact, notes: clean(b.notes, 600), marketing },
+    customerId: customerId(email),
     createdAt: new Date().toISOString()
   };
   try {
@@ -65,5 +77,15 @@ export default async function handler(req, res) {
     await changeStock(c => { for (const l of order.items) if (c[l.id] != null) c[l.id] += l.qty; }).catch(console.error);
     return res.status(500).json({ error: "Could not save your order." });
   }
+  // Customer database (for sales history and, with permission, emails about new pieces and specials)
+  try {
+    await upsertCustomer(order.customerId, c => {
+      for (const [k, v] of Object.entries(contact)) if (v) c[k] = v; // keep the last known address if this order was a pick-up
+      if (marketing && !c.marketing) { c.marketing = true; c.marketingAt = order.createdAt; }
+      if (c.marketing == null) c.marketing = false;
+      c.orders = (c.orders || []).filter(o => o.ref !== ref);
+      c.orders.push({ ref, date: order.createdAt, items: order.items.map(l => ({ id: l.id, name: l.name, qty: l.qty })), amount: order.amount, ship: order.ship, status: "pending" });
+    });
+  } catch (e) { console.error("customer save failed", e); } // never block the order over this
   return res.status(200).json({ ref, stock: reserved.counts });
 }

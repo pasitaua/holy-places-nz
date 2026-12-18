@@ -43,6 +43,27 @@ button:disabled{opacity:.5;cursor:wait}
 .stock-row .st{font-size:.85rem;color:var(--stone)}
 .stock-row .st.out{color:var(--bad);font-weight:500}
 .saved{color:var(--ok)}
+.contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px;margin-top:12px;padding:12px 14px;background:var(--sand);font-size:.92rem}
+.contact .wide{grid-column:1 / -1}
+.contact .k{display:block;font:500 .66rem/1.4 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--stone)}
+.contact a,.cust a{color:var(--umber)}
+.contact .yes{color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 16px}
+.stats div{padding:14px;background:var(--sand)}
+.stats b{display:block;font:500 1.8rem/1.1 var(--display)}
+.stats span{font-size:.82rem;color:var(--stone)}
+.tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px}
+.tops div{padding:14px;border:1px solid var(--rule)}
+.tops h4{margin:0 0 6px;font:500 .7rem/1.4 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--stone)}
+.tops ol{margin:0;padding-left:18px;font-size:.92rem}
+.tops li span{color:var(--stone);float:right}
+.cust{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.cust-main{display:grid;gap:2px;min-width:0;flex:1 1 300px}
+.cust-main .meta{overflow-wrap:anywhere}
+.cust-side{display:flex;align-items:center;gap:12px}
+.optin{display:flex;align-items:center;gap:6px;font-size:.88rem;cursor:pointer}
+.optin input{accent-color:var(--umber);width:18px;height:18px}
+button.sm{padding:9px 12px}
 @media (max-width:520px){.stock-row{grid-template-columns:48px minmax(0,1fr)}.stock-row img{width:48px;height:48px}.stock-row .stepper{grid-column:1 / -1;justify-self:start}}
 .tabs button[aria-pressed=true]{background:var(--umber);border-color:var(--umber);color:var(--paper)}
 .msg{padding:12px 14px;background:var(--sand);margin:12px 0}
@@ -73,6 +94,7 @@ blockquote{margin:6px 0 10px;font:500 1.2rem/1.4 var(--display)}
     <nav class="nav">
       <button type="button" data-sec="orders" aria-pressed="true">Orders<span class="badge" id="order-badge" hidden></span></button>
       <button type="button" data-sec="stock" aria-pressed="false">Stock</button>
+      <button type="button" data-sec="customers" aria-pressed="false">Customers</button>
       <button type="button" data-sec="reviews" aria-pressed="false">Reviews</button>
       <button type="button" class="lock" id="logout">Lock</button>
     </nav>
@@ -88,6 +110,7 @@ let pw = ""; try { pw = sessionStorage.getItem("hp-admin") || ""; } catch (e) {}
 const SECTIONS = {
   orders: { sub: "When a customer sends an order, its pieces come off the website's stock straight away. Tap Paid once they pay, or Cancel to put the pieces back on sale.",
             tabs: [["pending", "To confirm"], ["paid", "Paid"]] },
+  customers: { sub: "Everyone who has ordered on the website. Only people who ticked the email box may be sent deals.", tabs: [] },
   stock: { sub: "The numbers customers see on the website. Changes show within a few seconds.", tabs: [] },
   reviews: { sub: "New reviews wait here until you approve them. Approved reviews appear on the website within about a minute.",
              tabs: [["pending", "Waiting for approval"], ["approved", "Live on website"]] }
@@ -115,13 +138,29 @@ function opened() {
 async function badge() {
   try { const l = await api("GET", null, "?orders=pending"); const b = document.getElementById("order-badge"); b.hidden = !l.length; b.textContent = l.length; } catch (e) {}
 }
+const nz = d => new Date(d).toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" });
+const waNum = ph => { let d = String(ph || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "64" + d.slice(1); return d.length >= 8 ? d : ""; };
+const contactBlock = c => {
+  if (!c) return `<p class="meta">Contact details for this order are in your WhatsApp or email (it was sent before details were saved here).</p>`;
+  const addr = [c.street, c.suburb, [c.city, c.postcode].filter(Boolean).join(" "), c.country].filter(Boolean);
+  const wa = waNum(c.phone);
+  return `<div class="contact">
+    <div><span class="k">Customer</span><b>${esc(c.name)}</b></div>
+    ${c.phone ? `<div><span class="k">Phone</span><a href="tel:${esc(c.phone.replace(/\s/g, ""))}">${esc(c.phone)}</a>${wa ? ` · <a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>` : ""}
+    ${c.email ? `<div><span class="k">Email</span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>` : ""}
+    <div><span class="k">${addr.length ? "Ship to" : "Delivery"}</span>${addr.length ? addr.map(esc).join("<br>") : "Pick-up in Pukekohe"}</div>
+    ${c.notes ? `<div class="wide"><span class="k">Notes</span>${esc(c.notes)}</div>` : ""}
+    <div class="wide"><span class="k">Emails</span>${c.marketing ? `<span class="yes">✓ Happy to get emails about new pieces and specials</span>` : "Did not ask for emails"}</div>
+  </div>`;
+};
 const renderOrders = list => list.map(o => {
   const old = tab === "pending" && (Date.now() - new Date(o.createdAt)) / 864e5 >= 3;
   return `
   <div class="order">
-    <h3>${esc(o.ref)} <small>${esc(o.name)} · <span class="${old ? "age-old" : ""}">${ago(o.createdAt)}</span></small></h3>
+    <h3>${esc(o.ref)} <small>${esc(o.customer ? o.customer.name : o.name)} · <span class="${old ? "age-old" : ""}">${ago(o.createdAt)}</span></small></h3>
     <ul>${(o.items || []).map(l => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}</ul>
     <div class="meta">${[o.total && "Total " + o.total, o.ship, o.pay].filter(Boolean).map(esc).join(" · ")}<br>Sent ${new Date(o.createdAt).toLocaleString("en-NZ")}${o.paidAt ? " · Paid " + new Date(o.paidAt).toLocaleString("en-NZ") : ""}</div>
+    ${o.name === "Deleted customer" && !o.customer ? `<p class="meta">Customer details were deleted.</p>` : contactBlock(o.customer)}
     ${old ? `<p class="meta age-old">Not paid after 3 days. Cancel it to put these pieces back on sale.</p>` : ""}
     <div class="actions" style="margin-top:12px">
       ${tab === "pending"
@@ -129,6 +168,65 @@ const renderOrders = list => list.map(o => {
         : `<button class="bad" data-act="order-cancel" data-url="${esc(o._url)}" data-confirm-text="Tap again: cancel and restock">Refund / cancel</button><button class="ghost" data-act="order-remove" data-url="${esc(o._url)}" data-confirm-text="Tap again to clear">Clear from list</button>`}
     </div>
   </div>`; }).join("");
+// ---------- Customers ----------
+let CUSTOMERS = [];
+const paidOrders = c => (c.orders || []).filter(o => o.status === "paid");
+const spent = c => paidOrders(c).reduce((t, o) => t + (o.amount || 0), 0);
+const lastDate = c => (c.orders || []).reduce((m, o) => o.date > m ? o.date : m, "");
+const firstDate = c => (c.orders || []).reduce((m, o) => !m || o.date < m ? o.date : m, "");
+const live = c => (c.orders || []).filter(o => o.status !== "cancelled");
+const money = n => "$" + n.toLocaleString("en-NZ", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+function renderCustomers(list) {
+  CUSTOMERS = list;
+  const n = list.length, repeat = list.filter(c => live(c).length > 1).length, subs = list.filter(c => c.marketing).length;
+  const paid = list.flatMap(paidOrders), total = paid.reduce((t, o) => t + (o.amount || 0), 0);
+  const pieces = {}, towns = {};
+  list.forEach(c => { live(c).forEach(o => (o.items || []).forEach(l => { pieces[l.name] = (pieces[l.name] || 0) + l.qty; }));
+    const t = (c.city || (c.street ? "" : "Pick-up (Pukekohe)")).trim(); if (t) towns[t] = (towns[t] || 0) + 1; });
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return `
+  <div class="stats">
+    <div><b>${n}</b><span>Customers</span></div>
+    <div><b>${repeat}</b><span>Ordered more than once</span></div>
+    <div><b>${money(total)}</b><span>Paid sales (${paid.length} order${paid.length === 1 ? "" : "s"})</span></div>
+    <div><b>${paid.length ? money(total / paid.length) : "–"}</b><span>Average paid order</span></div>
+    <div><b>${subs}</b><span>On your email list</span></div>
+  </div>
+  ${n ? `<div class="tops">
+    <div><h4>Most ordered pieces</h4><ol>${top(pieces).map(([k, v]) => `<li>${esc(k)} <span>${v}</span></li>`).join("")}</ol></div>
+    <div><h4>Where customers are</h4><ol>${top(towns).map(([k, v]) => `<li>${esc(k)} <span>${v}</span></li>`).join("")}</ol></div>
+  </div>` : ""}
+  <div class="actions" style="margin:4px 0 18px">
+    <button type="button" class="ghost" data-csv="all">Download all customers (CSV)</button>
+    <button type="button" class="ghost" data-csv="email">Download email list (CSV)</button>
+  </div>
+  ${list.map(c => `
+  <div class="cust" data-id="${esc(c.id)}">
+    <div class="cust-main">
+      <b>${esc(c.name)}</b>
+      <span class="meta">${[c.email && `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`, c.phone && `<a href="tel:${esc(String(c.phone).replace(/\s/g, ""))}">${esc(c.phone)}</a>`, c.city && esc(c.city)].filter(Boolean).join(" · ")}</span>
+      <span class="meta">${live(c).length} order${live(c).length === 1 ? "" : "s"} · ${money(spent(c))} paid · last ${lastDate(c) ? nz(lastDate(c)) : "–"}</span>
+      <span class="meta">${live(c).flatMap(o => (o.items || []).map(l => `${l.qty} × ${esc(l.name)}`)).join(", ")}</span>
+    </div>
+    <div class="cust-side">
+      <label class="optin"><input type="checkbox" data-mk ${c.marketing ? "checked" : ""}> Email list</label>
+      <button type="button" class="bad sm" data-del-cust data-confirm-text="Tap again to delete">Delete</button>
+    </div>
+  </div>`).join("")}`;
+}
+function downloadCsv(kind) {
+  const rows = (kind === "email" ? CUSTOMERS.filter(c => c.marketing) : CUSTOMERS);
+  const head = ["Name", "First name", "Email", "Phone", "Street", "Suburb", "City", "Postcode", "Country", "Email consent", "Consent date", "Orders", "Paid orders", "Total paid", "First order", "Last order", "Pieces"];
+  const cell = v => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const data = rows.map(c => [c.name, (c.name || "").split(/\s+/)[0], c.email, c.phone, c.street, c.suburb, c.city, c.postcode, c.country,
+    c.marketing ? "Yes" : "No", c.marketing && c.marketingAt ? c.marketingAt.slice(0, 10) : "", live(c).length, paidOrders(c).length, spent(c).toFixed(2),
+    firstDate(c).slice(0, 10), lastDate(c).slice(0, 10), live(c).flatMap(o => (o.items || []).map(l => `${l.qty} x ${l.name}`)).join("; ")]);
+  const csv = "\ufeff" + [head, ...data].map(r => r.map(cell).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `holy-places-${kind === "email" ? "email-list" : "customers"}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
 const renderStock = list => list.map(p => `
   <div class="stock-row" data-id="${esc(p.id)}">
     <img src="/${esc(p.image)}" alt="">
@@ -150,16 +248,20 @@ const renderReviews = list => list.map(r => `
           </div>
         </div>
       </div>`).join("");
+let loadSeq = 0;
 async function load() {
   drawTabs(); msg("Loading…");
+  const my = ++loadSeq, mySec = sec;
+  document.getElementById("list").innerHTML = "";
   try {
-    const q = sec === "orders" ? "?orders=" + tab : sec === "stock" ? "?stock=1" : "?status=" + tab;
+    const q = sec === "orders" ? "?orders=" + tab : sec === "stock" ? "?stock=1" : sec === "customers" ? "?customers=1" : "?status=" + tab;
     const list = await api("GET", null, q);
+    if (my !== loadSeq || mySec !== sec) return; // an older request finished after you switched tabs
     opened();
     const empty = sec === "orders" ? (tab === "pending" ? "No orders waiting. You're all caught up." : "No paid orders yet.")
-      : sec === "stock" ? "No pieces found." : tab === "pending" ? "No new reviews waiting. You're all caught up." : "No reviews live on the website yet.";
+      : sec === "stock" ? "No pieces found." : sec === "customers" ? "No customers yet. They appear here after their first order on the website." : tab === "pending" ? "No new reviews waiting. You're all caught up." : "No reviews live on the website yet.";
     msg(list.length ? "" : empty);
-    document.getElementById("list").innerHTML = sec === "orders" ? renderOrders(list) : sec === "stock" ? renderStock(list) : renderReviews(list);
+    document.getElementById("list").innerHTML = sec === "orders" ? renderOrders(list) : sec === "stock" ? renderStock(list) : sec === "customers" ? renderCustomers(list) : renderReviews(list);
     badge();
   } catch (e) {
     if (e.status === 401) { pw = ""; try { sessionStorage.removeItem("hp-admin"); } catch (x) {} document.getElementById("login").hidden = false; document.getElementById("app").hidden = true; }
@@ -180,6 +282,23 @@ document.getElementById("list").onclick = async e => {
   try { await api("POST", { action: b.dataset.act, url: b.dataset.url }); msg(DONE[b.dataset.act]); setTimeout(load, 600); }
   catch (err) { msg(err.message); b.disabled = false; }
 };
+document.getElementById("list").addEventListener("click", async e => {
+  const csv = e.target.closest("[data-csv]"); if (csv) return downloadCsv(csv.dataset.csv);
+  const d = e.target.closest("[data-del-cust]"); if (!d) return;
+  if (d.dataset.confirm !== "yes") { d.dataset.confirm = "yes"; d.textContent = d.dataset.confirmText; return; }
+  d.disabled = true;
+  try { await api("POST", { action: "customer-delete", id: d.closest(".cust").dataset.id }); msg("Customer deleted."); setTimeout(load, 400); }
+  catch (err) { msg(err.message); d.disabled = false; }
+});
+document.getElementById("list").addEventListener("change", async e => {
+  const box = e.target.closest("[data-mk]"); if (!box) return;
+  box.disabled = true;
+  try { await api("POST", { action: "customer-marketing", id: box.closest(".cust").dataset.id, value: box.checked });
+        const c = CUSTOMERS.find(x => x.id === box.closest(".cust").dataset.id); if (c) c.marketing = box.checked;
+        msg(box.checked ? "Added to your email list." : "Removed from your email list."); }
+  catch (err) { msg(err.message); box.checked = !box.checked; }
+  box.disabled = false;
+});
 // Stock: + / − save straight away; typing saves when you leave the box
 const timers = {};
 async function saveStock(row, n) {
