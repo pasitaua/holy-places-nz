@@ -420,6 +420,9 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .addon-text{display:grid;gap:2px;font-size:.92rem;line-height:1.35}
 .addon-text span{color:var(--stone)}
 .addon-text .addon-eyebrow{font:500 .7rem/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--umber)}
+.promo-tag{font:500 .66rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--paper);background:var(--umber);padding:3px 6px;margin-right:4px;vertical-align:1px}
+.addon-deal{color:var(--umber);font-weight:500}
+.promo-note{margin:0 0 12px;padding:10px 14px;background:var(--sand);border-left:3px solid var(--umber);font-size:.92rem;line-height:1.45}
 .addon-btn{font:500 .78rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:13px 18px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
 .addon-btn:hover{background:var(--umber);border-color:var(--umber)}
 @media (max-width:520px){.addon{grid-template-columns:56px minmax(0,1fr)}.addon img{width:56px;height:56px}.addon-btn{grid-column:1 / -1;width:100%}}
@@ -550,6 +553,14 @@ const nowPrice = p => onSale(p) ? p.salePrice : p.price;
 const stockText = p => p.stock == null ? "" : p.stock <= 0 ? "Out of stock" : p.stock <= 3 ? `Only ${p.stock} left` : `${p.stock} in stock`;
 const stockClass = p => p.stock == null ? "" : p.stock <= 0 ? "out" : p.stock <= 3 ? "low" : "ok";
 const no = i => "No. " + String(i + 1).padStart(2, "0");
+// Bundle deal: the add-on piece at a special price with each temple (one per temple). Starts and ends automatically.
+const PROMO = { addon: "auckland-key-tags", price: 10, with: ["nz-hamilton", "auckland-nz"], label: "January special",
+  starts: new Date("2026-12-26T00:00:00+13:00"), ends: new Date("2027-02-01T00:00:00+13:00") }; // runs to the end of 31 Jan NZ time
+const promoLive = () => { const t = Date.now(); return t >= PROMO.starts.getTime() && t < PROMO.ends.getTime(); };
+const promoQty = () => { if (!promoLive()) return 0; const a = cart.find(l => l.id === PROMO.addon); if (!a) return 0;
+  return Math.min(a.qty, cart.filter(l => PROMO.with.includes(l.id)).reduce((n, l) => n + l.qty, 0)); };
+const promoSaving = () => { const p = findP(PROMO.addon); return p ? promoQty() * Math.max(0, nowPrice(p) - PROMO.price) : 0; };
+const lineTotal = l => nowPrice(findP(l.id)) * l.qty - (l.id === PROMO.addon ? promoSaving() : 0);
 
 // Homepage grid: pieces you can buy now come first, sold-out pieces last
 const card = p => { const out = p.stock === 0; return `
@@ -626,6 +637,7 @@ function renderDetail(p, i){
               <button type="button" class="step" data-d="1" aria-label="Increase quantity">+</button>
             </div>
           </div>
+          ${promoLive() && PROMO.with.includes(p.id) ? `<p class="promo-note"><b>${PROMO.label}:</b> add the ${esc(findP(PROMO.addon).name)} for just ${nzd(PROMO.price)} (usually ${nzd(nowPrice(findP(PROMO.addon)))}). Ends 31 January.</p>` : ""}
           <button class="wa-btn" type="button" id="add-btn" ${p.stock === 0 || p.price == null ? "disabled" : ""}>${p.stock === 0 ? "Out of stock" : p.price == null ? "Price coming soon" : `Add to cart · <span id="add-price"></span>`}</button>
           <p class="wa-note" id="add-note">${p.stock === 0 ? "This piece is out of stock right now. Call us below to find out when it's back." : p.price == null ? "Ordering opens soon. Call us below to order now." : "Add as many pieces as you like, then check out from your cart."}</p>
           <p class="or-line">Questions about this piece? Call <b>${ORDER_NAME}</b>:</p>
@@ -701,7 +713,7 @@ const hasBox = () => cart.some(l => !findP(l.id).freeWithBox);
 const lineShip = (l, sh) => findP(l.id).freeWithBox && hasBox() ? 0 : shipRate(findP(l.id), sh) * l.qty;
 const shipTotal = sh => cart.reduce((t, l) => t + lineShip(l, sh), 0);
 const shipLabel = sh => sh.pickup ? "Free" : sh.quote ? "To be confirmed" : money(shipTotal(sh));
-const subtotal = () => cart.reduce((t, l) => t + nowPrice(findP(l.id)) * l.qty, 0);
+const subtotal = () => cart.reduce((t, l) => t + lineTotal(l), 0);
 function saveCart(){
   store.set("tc-cart", cart);
   const n = cartCount();
@@ -745,13 +757,14 @@ const field = (id, label, opts = {}) => `
 function addonCard(){
   const p = findP(ADDON);
   if (!p || p.price == null || maxQty(p) <= 0 || cart.some(l => l.id === ADDON)) return "";
+  const deal = ADDON === PROMO.addon && promoLive() && cart.some(l => PROMO.with.includes(l.id));
   return `
           <div class="addon">
             <img src="${esc(p.images[0].src)}" alt="">
             <div class="addon-text">
-              <span class="addon-eyebrow">Add to your order?</span>
+              <span class="addon-eyebrow">${deal ? PROMO.label + " · add to your order?" : "Add to your order?"}</span>
               <b>${esc(p.name)}</b>
-              <span>${nzd(nowPrice(p))}${hasBox() ? " · ships free in the same box" : ""}. Lovely for gifts, keys and bags.</span>
+              <span>${deal ? `<b class="addon-deal">Just ${nzd(PROMO.price)}</b> <s>${nzd(nowPrice(p))}</s> with your temple` : nzd(nowPrice(p))}${hasBox() ? " · ships free in the same box" : ""}. Lovely for gifts, keys and bags.</span>
             </div>
             <button type="button" class="addon-btn" id="addon-add" aria-label="Add ${esc(p.name)} to your order">Add</button>
           </div>`;
@@ -796,7 +809,7 @@ function renderCart(){
                 <a class="line-img" href="#${p.id}"><img src="${esc(p.images[0].src)}" alt=""></a>
                 <div class="line-info">
                   <a class="line-name" href="#${p.id}">${esc(p.name)}</a>
-                  <span class="line-unit">${nzd(nowPrice(p))} each</span>
+                  <span class="line-unit">${p.id === PROMO.addon && promoQty() ? `<b class="promo-tag">${PROMO.label}</b> ${promoQty() === l.qty ? `${nzd(PROMO.price)} with your temple <s>${nzd(nowPrice(p))}</s>` : `${promoQty()} at ${nzd(PROMO.price)} with your temple${promoQty() > 1 ? "s" : ""}, then ${nzd(nowPrice(p))} each`}` : `${nzd(nowPrice(p))} each`}</span>
                   <div class="line-actions">
                     <div class="stepper sm" role="group" aria-label="Quantity of ${esc(p.name)}">
                       <button type="button" data-id="${p.id}" data-d="-1" aria-label="Decrease quantity">−</button>
@@ -806,7 +819,7 @@ function renderCart(){
                     <button type="button" class="remove" data-rm="${p.id}">Remove</button>
                   </div>
                 </div>
-                <span class="line-total">${nzd(nowPrice(p) * l.qty)}</span>
+                <span class="line-total">${nzd(lineTotal(l))}</span>
               </li>`; }).join("")}
           </ul>
           ${addonCard()}
@@ -858,7 +871,7 @@ function renderCart(){
           <dl class="sum">
             <dt>Subtotal <small id="sum-count"></small></dt><dd id="sum-sub"></dd>
             <dt id="sum-ship-l">Shipping</dt><dd id="sum-ship"></dd>
-            ${cart.some(l => onSale(findP(l.id))) ? `<dt class="saving">You save</dt><dd class="saving" id="sum-save"></dd>` : ""}
+            ${cart.some(l => onSale(findP(l.id))) || promoSaving() > 0 ? `<dt class="saving">You save</dt><dd class="saving" id="sum-save"></dd>` : ""}
           </dl>
           <div class="sum-total"><span>Total</span><span id="sum-total"></span></div>
           <a class="wa-btn" id="send-wa" href="#" target="_blank" rel="noopener">
@@ -912,7 +925,7 @@ function updateCheckout(){
   readForm();
   const sh = shipOpt();
   const sub = subtotal();
-  const save = cart.reduce((t, l) => { const p = findP(l.id); return t + (onSale(p) ? (p.price - p.salePrice) * l.qty : 0); }, 0);
+  const save = cart.reduce((t, l) => { const p = findP(l.id); return t + (onSale(p) ? (p.price - p.salePrice) * l.qty : 0); }, 0) + promoSaving();
   document.getElementById("addr-block").hidden = !!sh.pickup;
   document.getElementById("pickup-note").hidden = !sh.pickup;
   const country = document.getElementById("co-country");
@@ -1040,6 +1053,7 @@ async function sendOrder(e, via){
 function orderMessage(ref){
   const sh = shipOpt();
   const lines = cart.map(l => { const p = findP(l.id), u = nowPrice(p);
+    if (p.id === PROMO.addon && promoQty()) return `• ${l.qty} × ${p.name} – ${nzd(lineTotal(l))} (${PROMO.label}: ${promoQty()} at ${nzd(PROMO.price)} with a temple)`;
     return `• ${l.qty} × ${p.name} – ${nzd(u)}${l.qty > 1 ? ` each = ${nzd(u * l.qty)}` : ""}`; });
   const addr = sh.pickup ? ["Pick-up: Pukekohe (please arrange a time)"] :
     ["Shipping address:", form.street, [form.suburb, form.city].filter(Boolean).join(", ") + (form.postcode ? " " + form.postcode : ""), form.country].filter(Boolean);
@@ -1280,7 +1294,11 @@ function route(){
 addEventListener("hashchange", route);
 document.getElementById("hero-art").innerHTML = HERO.map(([id, label]) => { const p = findP(id); return `
   <a href="#${p.id}" aria-label="${esc(p.name)}, ${nzd(nowPrice(p))}"><img src="${esc(p.images[0].src)}" alt=""><span><b>${nzd(nowPrice(p))}</b>${esc(label)}</span></a>`; }).join("");
-if (!saleLive()) document.getElementById("hero-sale").hidden = true;
+if (!saleLive()) {
+  const hs = document.getElementById("hero-sale");
+  if (promoLive()) hs.innerHTML = `<b>${PROMO.label}</b> Key tags just ${nzd(PROMO.price)} with any temple, until 31 January`;
+  else hs.hidden = true;
+}
 renderReviewList();
 loadLiveReviews();
 loadLiveStock();
