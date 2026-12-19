@@ -33,31 +33,31 @@ var PRODUCTS = [
   {
     id: "jesus-christ",
     stock: 0,      // number left; 0 = out of stock
-    name: "Jesus Christ in Beige",
+    name: "The Christus in Beige",
     price: 90,     // full price
     salePrice: 75, // Christmas special (ends automatically after SALE_ENDS)
-    description: "3D-printed figure of the Saviour with arms outstretched, in a faceted sculpted style. Beige figure on a brown base.",
+    description: "3D-printed Christus: the Saviour, Jesus Christ, with arms outstretched, in a faceted sculpted style. Beige figure on a brown base.",
     category: "Figure",
     material: "Beige figure, brown base",
     dims: { width: 140, length: 100, height: 240 }, // mm
     images: [
-      { src: "img/jesus-1.webp", alt: "Jesus Christ figure with arms outstretched, front view" },
-      { src: "img/jesus-2.webp", alt: "Jesus Christ figure, three-quarter view on its brown base" }
+      { src: "img/jesus-1.webp", alt: "The Christus in beige, Jesus Christ with arms outstretched, front view" },
+      { src: "img/jesus-2.webp", alt: "The Christus in beige, three-quarter view on its brown base" }
     ]
   },
   {
     id: "jesus-christ-white",
     stock: 5,      // number left; 0 = out of stock
-    name: "Jesus Christ in White",
+    name: "The Christus in White",
     price: 90,     // full price
     salePrice: 75, // Christmas special (ends automatically after SALE_ENDS)
-    description: "3D-printed figure of the Saviour with arms outstretched, in a faceted sculpted style. Matte white figure on a marble base.",
+    description: "3D-printed Christus: the Saviour, Jesus Christ, with arms outstretched, in a faceted sculpted style. Matte white figure on a marble base.",
     category: "Figure",
     material: "Matte white figure, marble base",
     dims: { width: 140, length: 100, height: 240 }, // mm
     images: [
-      { src: "img/jesus-white-1.webp", alt: "White Jesus Christ figure with arms outstretched on a marble base, front view" },
-      { src: "img/jesus-white-2.webp", alt: "White Jesus Christ figure, three-quarter view on its marble base" }
+      { src: "img/jesus-white-1.webp", alt: "The Christus in white, Jesus Christ with arms outstretched on a marble base, front view" },
+      { src: "img/jesus-white-2.webp", alt: "The Christus in white, three-quarter view on its marble base" }
     ]
   },
   {
