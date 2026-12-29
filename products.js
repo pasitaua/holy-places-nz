@@ -61,6 +61,19 @@ var PRODUCTS = [
     ]
   },
   {
+    id: "good-shepherd",
+    stock: 10,     // number left; 0 = out of stock
+    name: "The Good Shepherd",
+    price: 90,     // full price
+    description: "3D-printed Good Shepherd: the Saviour, Jesus Christ, holding a lamb in His arms with His shepherd's crook, in a faceted sculpted style. Matte white figure on a marble base.",
+    category: "Figure",
+    material: "Matte white figure, marble base",
+    dims: { width: 110, length: 90, height: 220 }, // mm
+    images: [
+      { src: "img/shepherd-1.webp", alt: "The Good Shepherd, Jesus Christ holding a lamb and a shepherd's crook, on a marble base" }
+    ]
+  },
+  {
     id: "nativity",
     stock: 0,      // number left; 0 = out of stock
     name: "The Nativity",
