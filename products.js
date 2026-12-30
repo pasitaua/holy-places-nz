@@ -41,8 +41,8 @@ var PRODUCTS = [
     material: "Beige figure, brown base",
     dims: { width: 140, length: 100, height: 240 }, // mm
     images: [
-      { src: "img/jesus-1.webp", alt: "The Christus in beige, Jesus Christ with arms outstretched, front view" },
-      { src: "img/jesus-2.webp", alt: "The Christus in beige, three-quarter view on its brown base" }
+      { src: "img/jesus-beige-1.webp", alt: "The Christus in beige, Jesus Christ with arms outstretched on a brown base, front view" },
+      { src: "img/jesus-beige-2.webp", alt: "The Christus in beige, three-quarter view on its brown base" }
     ]
   },
   {
