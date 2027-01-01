@@ -422,6 +422,9 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .addon-text .addon-eyebrow{font:500 .7rem/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--umber)}
 .promo-tag{font:500 .66rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--paper);background:var(--umber);padding:3px 6px;margin-right:4px;vertical-align:1px}
 .addon-deal{color:var(--umber);font-weight:500}
+.gift-bar{margin:14px 0 0;padding:10px 14px;background:var(--sand);border-left:3px solid var(--umber);font-size:.92rem;line-height:1.45}
+.gift-bar.done{background:var(--ink);color:var(--paper);border-left-color:var(--sand-deep)}
+.gift-line .line-total{font-weight:500;color:var(--umber)}
 .promo-note{margin:0 0 12px;padding:10px 14px;background:var(--sand);border-left:3px solid var(--umber);font-size:.92rem;line-height:1.45}
 .addon-btn{font:500 .78rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:13px 18px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
 .addon-btn:hover{background:var(--umber);border-color:var(--umber)}
@@ -553,14 +556,12 @@ const nowPrice = p => onSale(p) ? p.salePrice : p.price;
 const stockText = p => p.stock == null ? "" : p.stock <= 0 ? "Out of stock" : p.stock <= 3 ? `Only ${p.stock} left` : `${p.stock} in stock`;
 const stockClass = p => p.stock == null ? "" : p.stock <= 0 ? "out" : p.stock <= 3 ? "low" : "ok";
 const no = i => "No. " + String(i + 1).padStart(2, "0");
-// Bundle deal: the add-on piece at a special price with each temple (one per temple). Starts and ends automatically.
-const PROMO = { addon: "auckland-key-tags", price: 10, with: ["nz-hamilton", "auckland-nz"], label: "January special",
-  starts: new Date("2026-12-26T00:00:00+13:00"), ends: new Date("2027-02-01T00:00:00+13:00") }; // runs to the end of 31 Jan NZ time
-const promoLive = () => { const t = Date.now(); return t >= PROMO.starts.getTime() && t < PROMO.ends.getTime(); };
-const promoQty = () => { if (!promoLive()) return 0; const a = cart.find(l => l.id === PROMO.addon); if (!a) return 0;
-  return Math.min(a.qty, cart.filter(l => PROMO.with.includes(l.id)).reduce((n, l) => n + l.qty, 0)); };
-const promoSaving = () => { const p = findP(PROMO.addon); return p ? promoQty() * Math.max(0, nowPrice(p) - PROMO.price) : 0; };
-const lineTotal = l => nowPrice(findP(l.id)) * l.qty - (l.id === PROMO.addon ? promoSaving() : 0);
+// January special: spend GIFT.min or more (before shipping) and get free NZ shipping plus one free GIFT.id.
+// Starts and ends automatically (NZ time). The free pack is added to the order and reserved like any other piece.
+const GIFT = { id: "auckland-key-tags", min: 150, label: "January special",
+  starts: new Date("2027-01-01T00:00:00+13:00"), ends: new Date("2027-02-01T00:00:00+13:00") }; // runs to the end of 31 Jan NZ time
+const giftLive = () => { const t = Date.now(); return t >= GIFT.starts.getTime() && t < GIFT.ends.getTime(); };
+const lineTotal = l => nowPrice(findP(l.id)) * l.qty;
 
 // Homepage grid: pieces you can buy now come first, sold-out pieces last
 const card = p => { const out = p.stock === 0; return `
@@ -637,7 +638,7 @@ function renderDetail(p, i){
               <button type="button" class="step" data-d="1" aria-label="Increase quantity">+</button>
             </div>
           </div>
-          ${promoLive() && PROMO.with.includes(p.id) ? `<p class="promo-note"><b>${PROMO.label}:</b> add the ${esc(findP(PROMO.addon).name)} for just ${nzd(PROMO.price)} (usually ${nzd(nowPrice(findP(PROMO.addon)))}). Ends 31 January.</p>` : ""}
+          ${giftLive() && p.price != null && p.stock !== 0 ? `<p class="promo-note"><b>${GIFT.label}:</b> spend ${nzd(GIFT.min)} or more and get <b>free NZ shipping</b> plus a <b>free ${esc(findP(GIFT.id).name)}</b> (${nzd(nowPrice(findP(GIFT.id)))} value). Ends 31 January.</p>` : ""}
           <button class="wa-btn" type="button" id="add-btn" ${p.stock === 0 || p.price == null ? "disabled" : ""}>${p.stock === 0 ? "Out of stock" : p.price == null ? "Price coming soon" : `Add to cart · <span id="add-price"></span>`}</button>
           <p class="wa-note" id="add-note">${p.stock === 0 ? "This piece is out of stock right now. Call us below to find out when it's back." : p.price == null ? "Ordering opens soon. Call us below to order now." : "Add as many pieces as you like, then check out from your cart."}</p>
           <p class="or-line">Questions about this piece? Call <b>${ORDER_NAME}</b>:</p>
@@ -711,9 +712,17 @@ const cartCount = () => cart.reduce((n, l) => n + l.qty, 0);
 // Small pieces (freeWithBox) ship free when they go in the same box as a temple or figure
 const hasBox = () => cart.some(l => !findP(l.id).freeWithBox);
 const lineShip = (l, sh) => findP(l.id).freeWithBox && hasBox() ? 0 : shipRate(findP(l.id), sh) * l.qty;
-const shipTotal = sh => cart.reduce((t, l) => t + lineShip(l, sh), 0);
-const shipLabel = sh => sh.pickup ? "Free" : sh.quote ? "To be confirmed" : money(shipTotal(sh));
 const subtotal = () => cart.reduce((t, l) => t + lineTotal(l), 0);
+const qualifies = () => giftLive() && cart.length > 0 && subtotal() >= GIFT.min;
+const giftToGo = () => Math.max(0, GIFT.min - subtotal());
+// The free pack, if one is left beyond what's already in the cart
+const giftOn = () => { if (!qualifies()) return false; const p = findP(GIFT.id); if (!p) return false;
+  const inCart = (cart.find(l => l.id === GIFT.id) || { qty: 0 }).qty; return p.stock == null || p.stock > inCart; };
+const giftValue = () => giftOn() ? nowPrice(findP(GIFT.id)) : 0;
+const freeShip = sh => qualifies() && !sh.pickup && !sh.quote;
+const rawShip = sh => cart.reduce((t, l) => t + lineShip(l, sh), 0);
+const shipTotal = sh => freeShip(sh) ? 0 : rawShip(sh);
+const shipLabel = sh => sh.pickup ? "Free" : sh.quote ? "To be confirmed" : freeShip(sh) ? "Free" : money(shipTotal(sh));
 function saveCart(){
   store.set("tc-cart", cart);
   const n = cartCount();
@@ -756,15 +765,15 @@ const field = (id, label, opts = {}) => `
 // Checkout suggestion: offer the key tags if they're not in the cart yet
 function addonCard(){
   const p = findP(ADDON);
-  if (!p || p.price == null || maxQty(p) <= 0 || cart.some(l => l.id === ADDON)) return "";
-  const deal = ADDON === PROMO.addon && promoLive() && cart.some(l => PROMO.with.includes(l.id));
+  if (!p || p.price == null || maxQty(p) <= 0 || cart.some(l => l.id === ADDON) || giftOn()) return "";
+  const deal = giftLive() && giftToGo() > 0 && nowPrice(p) >= giftToGo(); // adding it unlocks the January special
   return `
           <div class="addon">
             <img src="${esc(p.images[0].src)}" alt="">
             <div class="addon-text">
-              <span class="addon-eyebrow">${deal ? PROMO.label + " · add to your order?" : "Add to your order?"}</span>
+              <span class="addon-eyebrow">${deal ? GIFT.label + " · add to your order?" : "Add to your order?"}</span>
               <b>${esc(p.name)}</b>
-              <span>${deal ? `<b class="addon-deal">Just ${nzd(PROMO.price)}</b> <s>${nzd(nowPrice(p))}</s> with your temple` : nzd(nowPrice(p))}${hasBox() ? " · ships free in the same box" : ""}. Lovely for gifts, keys and bags.</span>
+              <span>${nzd(nowPrice(p))}${deal ? ` · <b class="addon-deal">takes you over ${nzd(GIFT.min)}</b>: free shipping and a second pack free` : hasBox() ? " · ships free in the same box" : ""}. Lovely for gifts, keys and bags.</span>
             </div>
             <button type="button" class="addon-btn" id="addon-add" aria-label="Add ${esc(p.name)} to your order">Add</button>
           </div>`;
@@ -809,7 +818,7 @@ function renderCart(){
                 <a class="line-img" href="#${p.id}"><img src="${esc(p.images[0].src)}" alt=""></a>
                 <div class="line-info">
                   <a class="line-name" href="#${p.id}">${esc(p.name)}</a>
-                  <span class="line-unit">${p.id === PROMO.addon && promoQty() ? `<b class="promo-tag">${PROMO.label}</b> ${promoQty() === l.qty ? `${nzd(PROMO.price)} with your temple <s>${nzd(nowPrice(p))}</s>` : `${promoQty()} at ${nzd(PROMO.price)} with your temple${promoQty() > 1 ? "s" : ""}, then ${nzd(nowPrice(p))} each`}` : `${nzd(nowPrice(p))} each`}</span>
+                  <span class="line-unit">${nzd(nowPrice(p))} each</span>
                   <div class="line-actions">
                     <div class="stepper sm" role="group" aria-label="Quantity of ${esc(p.name)}">
                       <button type="button" data-id="${p.id}" data-d="-1" aria-label="Decrease quantity">−</button>
@@ -821,7 +830,19 @@ function renderCart(){
                 </div>
                 <span class="line-total">${nzd(lineTotal(l))}</span>
               </li>`; }).join("")}
+            ${giftOn() ? (g => `
+              <li class="line gift-line">
+                <a class="line-img" href="#${g.id}"><img src="${esc(g.images[0].src)}" alt=""></a>
+                <div class="line-info">
+                  <a class="line-name" href="#${g.id}">${esc(g.name)}</a>
+                  <span class="line-unit"><b class="promo-tag">Free gift</b> ${GIFT.label}, ${nzd(nowPrice(g))} value</span>
+                </div>
+                <span class="line-total">Free</span>
+              </li>`)(findP(GIFT.id)) : ""}
           </ul>
+          ${giftLive() ? qualifies()
+            ? `<p class="gift-bar done"><b>${GIFT.label} unlocked:</b> free NZ shipping${giftOn() ? " and a free " + esc(findP(GIFT.id).name) : ""}.</p>`
+            : `<p class="gift-bar"><b>Spend ${nzd(giftToGo())} more</b> for free NZ shipping and a free ${esc(findP(GIFT.id).name)} (${GIFT.label}, orders ${nzd(GIFT.min)}+).</p>` : ""}
           ${addonCard()}
         </section>
 
@@ -832,10 +853,10 @@ function renderCart(){
               <label class="ship-opt">
                 <input type="radio" name="co-ship" value="${r.id}" ${form.ship === r.id ? "checked" : ""}>
                 <span class="so-body"><b>${esc(r.where)}</b><small>${esc(r.sub)}</small></span>
-                <span class="so-cost">${r.pickup ? "Free" : r.quote ? "Quoted" : money(shipTotal(r))}${r.free ? "" : r.quote ? "<small>after address</small>" : "<small>for your order</small>"}</span>
+                <span class="so-cost">${r.pickup ? "Free" : r.quote ? "Quoted" : freeShip(r) ? `<s>${money(rawShip(r))}</s> Free` : money(shipTotal(r))}${r.free ? "" : r.quote ? "<small>after address</small>" : freeShip(r) ? `<small>${GIFT.label}</small>` : "<small>for your order</small>"}</span>
               </label>`).join("")}
           </div>
-          <p class="ship-note">Shipping is charged per piece and includes packaging. Key tags ship free in the same box as a temple or figure. Rural (RD) addresses add $6, and overseas shipping is quoted. We'll confirm before you pay.</p>
+          <p class="ship-note">Shipping is charged per piece and includes packaging. Key tags ship free in the same box as a temple or figure.${giftLive() ? ` NZ shipping is free on orders of ${nzd(GIFT.min)} or more until 31 January.` : ""} Rural (RD) addresses add $6, and overseas shipping is quoted. We'll confirm before you pay.</p>
         </section>
 
         <section class="co-sec">
@@ -871,7 +892,7 @@ function renderCart(){
           <dl class="sum">
             <dt>Subtotal <small id="sum-count"></small></dt><dd id="sum-sub"></dd>
             <dt id="sum-ship-l">Shipping</dt><dd id="sum-ship"></dd>
-            ${cart.some(l => onSale(findP(l.id))) || promoSaving() > 0 ? `<dt class="saving">You save</dt><dd class="saving" id="sum-save"></dd>` : ""}
+            ${cart.some(l => onSale(findP(l.id))) || qualifies() ? `<dt class="saving">You save</dt><dd class="saving" id="sum-save"></dd>` : ""}
           </dl>
           <div class="sum-total"><span>Total</span><span id="sum-total"></span></div>
           <a class="wa-btn" id="send-wa" href="#" target="_blank" rel="noopener">
@@ -925,7 +946,7 @@ function updateCheckout(){
   readForm();
   const sh = shipOpt();
   const sub = subtotal();
-  const save = cart.reduce((t, l) => { const p = findP(l.id); return t + (onSale(p) ? (p.price - p.salePrice) * l.qty : 0); }, 0) + promoSaving();
+  const save = cart.reduce((t, l) => { const p = findP(l.id); return t + (onSale(p) ? (p.price - p.salePrice) * l.qty : 0); }, 0) + giftValue() + (freeShip(sh) ? rawShip(sh) : 0);
   document.getElementById("addr-block").hidden = !!sh.pickup;
   document.getElementById("pickup-note").hidden = !sh.pickup;
   const country = document.getElementById("co-country");
@@ -945,7 +966,7 @@ function updateCheckout(){
   document.getElementById("sum-sub").textContent = nzd(sub);
   document.getElementById("sum-ship").textContent = shipLabel(sh);
   document.getElementById("sum-ship-l").innerHTML = sh.pickup ? "Pick-up" : sh.quote ? `Shipping <small>(confirmed after address)</small>` : `Shipping <small>(${n} ${n === 1 ? "piece" : "pieces"})</small>`;
-  const saveEl = document.getElementById("sum-save"); if (saveEl) saveEl.textContent = "−" + nzd(save);
+  const saveEl = document.getElementById("sum-save"); if (saveEl) { saveEl.textContent = save > 0 ? "−" + money(save) : "–"; }
   document.getElementById("sum-total").textContent = money(sub + shipTotal(sh)) + " NZD" + (sh.quote ? " + shipping" : "");
   const msg = orderMessage();
   document.getElementById("send-wa").href = waUrl(msg);
@@ -1009,7 +1030,7 @@ async function reserveOrder(){
   const sh = shipOpt();
   try {
     const r = await fetch("/api/order", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ items: cart.map(l => ({ id: l.id, qty: l.qty })), ship: sh.pickup ? "Pick-up" : sh.where,
+      body: JSON.stringify({ items: cart.map(l => ({ id: l.id, qty: l.qty })).concat(giftOn() ? [{ id: GIFT.id, qty: 1 }] : []), gift: giftOn() ? GIFT.id : "", ship: sh.pickup ? "Pick-up" : sh.where,
         name: form.name, phone: form.phone, email: form.email, notes: form.notes, marketing: !!form.marketing,
         ...(sh.pickup ? {} : { street: form.street, suburb: form.suburb, city: form.city, postcode: form.postcode, country: form.country }),
         pay: form.pay, total: money(subtotal() + shipTotal(sh)) + (sh.quote ? " + shipping" : ""), amount: subtotal() + shipTotal(sh), website: "" }) });
@@ -1053,8 +1074,8 @@ async function sendOrder(e, via){
 function orderMessage(ref){
   const sh = shipOpt();
   const lines = cart.map(l => { const p = findP(l.id), u = nowPrice(p);
-    if (p.id === PROMO.addon && promoQty()) return `• ${l.qty} × ${p.name} – ${nzd(lineTotal(l))} (${PROMO.label}: ${promoQty()} at ${nzd(PROMO.price)} with a temple)`;
     return `• ${l.qty} × ${p.name} – ${nzd(u)}${l.qty > 1 ? ` each = ${nzd(u * l.qty)}` : ""}`; });
+  if (giftOn()) lines.push(`• 1 × ${findP(GIFT.id).name} – FREE (${GIFT.label} gift)`);
   const addr = sh.pickup ? ["Pick-up: Pukekohe (please arrange a time)"] :
     ["Shipping address:", form.street, [form.suburb, form.city].filter(Boolean).join(", ") + (form.postcode ? " " + form.postcode : ""), form.country].filter(Boolean);
   return [
@@ -1064,7 +1085,7 @@ function orderMessage(ref){
     ...lines,
     ``,
     `Subtotal: ${nzd(subtotal())}`,
-    sh.pickup ? `Pick-up: Free (Pukekohe)` : sh.quote ? `Shipping: ${sh.where} – please send me the shipping cost for my address` : `Shipping: ${sh.where} – ${shipLabel(sh)}`,
+    sh.pickup ? `Pick-up: Free (Pukekohe)` : sh.quote ? `Shipping: ${sh.where} – please send me the shipping cost for my address` : `Shipping: ${sh.where} – ${shipLabel(sh)}${freeShip(sh) ? ` (${GIFT.label}, orders ${nzd(GIFT.min)}+)` : ""}`,
     `Total: ${money(subtotal() + shipTotal(sh))} NZD${sh.quote ? " + shipping" : ""}`,
     `Payment: ${form.pay}`,
     ``,
@@ -1296,7 +1317,7 @@ document.getElementById("hero-art").innerHTML = HERO.map(([id, label]) => { cons
   <a href="#${p.id}" aria-label="${esc(p.name)}, ${nzd(nowPrice(p))}"><img src="${esc(p.images[0].src)}" alt=""><span><b>${nzd(nowPrice(p))}</b>${esc(label)}</span></a>`; }).join("");
 if (!saleLive()) {
   const hs = document.getElementById("hero-sale");
-  if (promoLive()) hs.innerHTML = `<b>${PROMO.label}</b> Key tags just ${nzd(PROMO.price)} with any temple, until 31 January`;
+  if (giftLive()) hs.innerHTML = `<b>${GIFT.label}</b> Spend ${nzd(GIFT.min)}+ for free shipping and free key tags, until 31 January`;
   else hs.hidden = true;
 }
 renderReviewList();

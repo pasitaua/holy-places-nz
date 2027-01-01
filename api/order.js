@@ -64,6 +64,7 @@ export default async function handler(req, res) {
   const order = {
     ref, name: displayName(name), items: reserved.result,
     ship: clean(b.ship, 60), pay: clean(b.pay, 30), total: clean(b.total, 40),
+    gift: /^[a-z0-9-]{1,60}$/.test(String(b.gift || "")) && want.has(String(b.gift)) ? String(b.gift) : undefined, // free pack included in items (January special)
     amount: Number.isFinite(amount) && amount >= 0 && amount < 100000 ? Math.round(amount * 100) / 100 : null,
     customer: { ...contact, notes: clean(b.notes, 600), marketing },
     customerId: customerId(email),

@@ -158,7 +158,7 @@ const renderOrders = list => list.map(o => {
   return `
   <div class="order">
     <h3>${esc(o.ref)} <small>${esc(o.customer ? o.customer.name : o.name)} · <span class="${old ? "age-old" : ""}">${ago(o.createdAt)}</span></small></h3>
-    <ul>${(o.items || []).map(l => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}</ul>
+    <ul>${(o.items || []).map(l => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}${o.gift ? `<li><b>Includes 1 free ${esc(NAMES[o.gift] || o.gift)}</b> (spend $150 gift, no charge)</li>` : ""}</ul>
     <div class="meta">${[o.total && "Total " + o.total, o.ship, o.pay].filter(Boolean).map(esc).join(" · ")}<br>Sent ${new Date(o.createdAt).toLocaleString("en-NZ")}${o.paidAt ? " · Paid " + new Date(o.paidAt).toLocaleString("en-NZ") : ""}</div>
     ${o.name === "Deleted customer" && !o.customer ? `<p class="meta">Customer details were deleted.</p>` : contactBlock(o.customer)}
     ${old ? `<p class="meta age-old">Not paid after 3 days. Cancel it to put these pieces back on sale.</p>` : ""}
