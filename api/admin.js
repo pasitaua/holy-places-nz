@@ -4,7 +4,7 @@
 // Stock:   GET ?stock=1                        POST { action: "stock-set", id, count }
 // Customers: GET ?customers=1                  POST { action: "customer-marketing", id, value } | { action: "customer-delete", id }
 import { createHash, timingSafeEqual } from "node:crypto";
-import { configured, listReviews, saveReview, del, listOrders, saveOrder, getStock, changeStock, loadProducts, listCustomers, upsertCustomer, deleteCustomer } from "./_lib.js";
+import { configured, listReviews, saveReview, del, listOrders, saveOrder, getStock, changeStock, loadProducts, listCustomers, upsertCustomer, deleteCustomer, setCodeUsed } from "./_lib.js";
 
 const passwordOk = given => {
   const want = process.env.ADMIN_PASSWORD;
@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   }
   if (req.method === "GET" && req.query.customers) {
     const list = await listCustomers();
-    const last = c => (c.orders || []).reduce((m, o) => o.date > m ? o.date : m, "");
+    const last = c => (c.orders || []).reduce((m, o) => o.date > m ? o.date : m, c.signedUpAt || ""); // newest order or sign-up first
     return res.status(200).json(list.sort((a, b) => last(b).localeCompare(last(a))));
   }
   if (req.method === "POST" && String((req.body || {}).action || "").startsWith("customer-")) {
@@ -83,6 +83,7 @@ export default async function handler(req, res) {
     if (action === "order-cancel") {
       await changeStock(c => { for (const l of data.items || []) if (c[l.id] != null) c[l.id] += l.qty; });
       await del(_url);
+      if (data.code) await setCodeUsed(data.code, false).catch(console.error); // a cancelled order gives the welcome code back
       await mark("cancelled");
       return res.status(200).json({ ok: true });
     }

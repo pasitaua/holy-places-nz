@@ -4,7 +4,7 @@
 // -> 200 { ref, stock }   or   409 { error, short: [{ id, name, available }], stock }
 // The order (with the customer's details) and the customer record are stored encrypted.
 import { randomInt } from "node:crypto";
-import { configured, changeStock, getStock, saveOrder, displayName, clean, customerId, upsertCustomer } from "./_lib.js";
+import { configured, changeStock, getStock, saveOrder, displayName, clean, customerId, upsertCustomer, normCode, setCodeUsed } from "./_lib.js";
 
 class Short extends Error { constructor(short) { super("short"); this.short = short; } }
 
@@ -36,6 +36,12 @@ export default async function handler(req, res) {
   }
 
   const ref = "HP-" + randomInt(10000, 100000);
+  // Welcome code (10% off a first order): claim it now so it can only be used once
+  const code = b.code ? normCode(b.code) : "";
+  if (code && !(await setCodeUsed(code, true, ref))) {
+    return res.status(409).json({ error: "That welcome code has already been used or isn't valid.", codeError: true });
+  }
+  const releaseCode = () => code ? setCodeUsed(code, false).catch(console.error) : null;
   let reserved;
   try {
     reserved = await changeStock((counts, products) => {
@@ -53,6 +59,7 @@ export default async function handler(req, res) {
       return lines;
     });
   } catch (e) {
+    await releaseCode();
     if (e instanceof Short) {
       return res.status(409).json({ error: "Some pieces have just sold out.", short: e.short, stock: await getStock().catch(() => null) });
     }
@@ -64,6 +71,7 @@ export default async function handler(req, res) {
   const order = {
     ref, name: displayName(name), items: reserved.result,
     ship: clean(b.ship, 60), pay: clean(b.pay, 30), total: clean(b.total, 40),
+    code: code || undefined, discount: code && Number.isFinite(Number(b.discount)) ? Math.round(Number(b.discount) * 100) / 100 : undefined,
     gift: /^[a-z0-9-]{1,60}$/.test(String(b.gift || "")) && want.has(String(b.gift)) ? String(b.gift) : undefined, // free pack included in items (January special)
     amount: Number.isFinite(amount) && amount >= 0 && amount < 100000 ? Math.round(amount * 100) / 100 : null,
     customer: { ...contact, notes: clean(b.notes, 600), marketing },
@@ -76,6 +84,7 @@ export default async function handler(req, res) {
     console.error(e);
     // Put the pieces back so stock is never lost
     await changeStock(c => { for (const l of order.items) if (c[l.id] != null) c[l.id] += l.qty; }).catch(console.error);
+    await releaseCode();
     return res.status(500).json({ error: "Could not save your order." });
   }
   // Customer database (for sales history and, with permission, emails about new pieces and specials)
@@ -84,6 +93,7 @@ export default async function handler(req, res) {
       for (const [k, v] of Object.entries(contact)) if (v) c[k] = v; // keep the last known address if this order was a pick-up
       if (marketing && !c.marketing) { c.marketing = true; c.marketingAt = order.createdAt; }
       if (c.marketing == null) c.marketing = false;
+      if (code) c.welcomeCodeUsed = ref;
       c.orders = (c.orders || []).filter(o => o.ref !== ref);
       c.orders.push({ ref, date: order.createdAt, items: order.items.map(l => ({ id: l.id, name: l.name, qty: l.qty })), amount: order.amount, ship: order.ship, status: "pending" });
     });

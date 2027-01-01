@@ -110,7 +110,7 @@ let pw = ""; try { pw = sessionStorage.getItem("hp-admin") || ""; } catch (e) {}
 const SECTIONS = {
   orders: { sub: "When a customer sends an order, its pieces come off the website's stock straight away. Tap Paid once they pay, or Cancel to put the pieces back on sale.",
             tabs: [["pending", "To confirm"], ["paid", "Paid"]] },
-  customers: { sub: "Everyone who has ordered on the website. Only people who ticked the email box may be sent deals.", tabs: [] },
+  customers: { sub: "Everyone who has ordered on the website or joined the email list from the pop-up. Only people on the email list may be sent deals.", tabs: [] },
   stock: { sub: "The numbers customers see on the website. Changes show within a few seconds.", tabs: [] },
   reviews: { sub: "New reviews wait here until you approve them. Approved reviews appear on the website within about a minute.",
              tabs: [["pending", "Waiting for approval"], ["approved", "Live on website"]] }
@@ -158,7 +158,7 @@ const renderOrders = list => list.map(o => {
   return `
   <div class="order">
     <h3>${esc(o.ref)} <small>${esc(o.customer ? o.customer.name : o.name)} · <span class="${old ? "age-old" : ""}">${ago(o.createdAt)}</span></small></h3>
-    <ul>${(o.items || []).map(l => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}${o.gift ? `<li><b>Includes 1 free ${esc(NAMES[o.gift] || o.gift)}</b> (spend $150 gift, no charge)</li>` : ""}</ul>
+    <ul>${(o.items || []).map(l => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}${o.code ? `<li><b>Welcome code ${esc(o.code)}</b>: −${money(o.discount || 0)} (10% off first order)</li>` : ""}${o.gift ? `<li><b>Includes 1 free ${esc(NAMES[o.gift] || o.gift)}</b> (spend $150 gift, no charge)</li>` : ""}</ul>
     <div class="meta">${[o.total && "Total " + o.total, o.ship, o.pay].filter(Boolean).map(esc).join(" · ")}<br>Sent ${new Date(o.createdAt).toLocaleString("en-NZ")}${o.paidAt ? " · Paid " + new Date(o.paidAt).toLocaleString("en-NZ") : ""}</div>
     ${o.name === "Deleted customer" && !o.customer ? `<p class="meta">Customer details were deleted.</p>` : contactBlock(o.customer)}
     ${old ? `<p class="meta age-old">Not paid after 3 days. Cancel it to put these pieces back on sale.</p>` : ""}
@@ -178,10 +178,11 @@ const live = c => (c.orders || []).filter(o => o.status !== "cancelled");
 const money = n => "$" + n.toLocaleString("en-NZ", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 function renderCustomers(list) {
   CUSTOMERS = list;
-  const n = list.length, repeat = list.filter(c => live(c).length > 1).length, subs = list.filter(c => c.marketing).length;
+  const n = list.filter(c => live(c).length).length, signups = list.filter(c => c.signedUpAt).length, repeat = list.filter(c => live(c).length > 1).length, subs = list.filter(c => c.marketing).length;
   const paid = list.flatMap(paidOrders), total = paid.reduce((t, o) => t + (o.amount || 0), 0);
   const pieces = {}, towns = {};
   list.forEach(c => { live(c).forEach(o => (o.items || []).forEach(l => { pieces[l.name] = (pieces[l.name] || 0) + l.qty; }));
+    if (!live(c).length) return; // email sign-ups with no orders yet
     const t = (c.city || (c.street ? "" : "Pick-up (Pukekohe)")).trim(); if (t) towns[t] = (towns[t] || 0) + 1; });
   const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5);
   return `
@@ -190,9 +191,9 @@ function renderCustomers(list) {
     <div><b>${repeat}</b><span>Ordered more than once</span></div>
     <div><b>${money(total)}</b><span>Paid sales (${paid.length} order${paid.length === 1 ? "" : "s"})</span></div>
     <div><b>${paid.length ? money(total / paid.length) : "–"}</b><span>Average paid order</span></div>
-    <div><b>${subs}</b><span>On your email list</span></div>
+    <div><b>${subs}</b><span>On your email list (${signups} from the pop-up)</span></div>
   </div>
-  ${n ? `<div class="tops">
+  ${list.length ? `<div class="tops">
     <div><h4>Most ordered pieces</h4><ol>${top(pieces).map(([k, v]) => `<li>${esc(k)} <span>${v}</span></li>`).join("")}</ol></div>
     <div><h4>Where customers are</h4><ol>${top(towns).map(([k, v]) => `<li>${esc(k)} <span>${v}</span></li>`).join("")}</ol></div>
   </div>` : ""}
@@ -205,7 +206,7 @@ function renderCustomers(list) {
     <div class="cust-main">
       <b>${esc(c.name)}</b>
       <span class="meta">${[c.email && `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`, c.phone && `<a href="tel:${esc(String(c.phone).replace(/\s/g, ""))}">${esc(c.phone)}</a>`, c.city && esc(c.city)].filter(Boolean).join(" · ")}</span>
-      <span class="meta">${live(c).length} order${live(c).length === 1 ? "" : "s"} · ${money(spent(c))} paid · last ${lastDate(c) ? nz(lastDate(c)) : "–"}</span>
+      <span class="meta">${live(c).length ? `${live(c).length} order${live(c).length === 1 ? "" : "s"} · ${money(spent(c))} paid · last ${nz(lastDate(c))}` : "No orders yet"}${c.signedUpAt ? ` · joined from the pop-up ${nz(c.signedUpAt)}` : ""}${c.welcomeCode ? ` · 10% code ${esc(c.welcomeCode)} ${c.welcomeCodeUsed ? "used on " + esc(c.welcomeCodeUsed) : "not used yet"}` : ""}</span>
       <span class="meta">${live(c).flatMap(o => (o.items || []).map(l => `${l.qty} × ${esc(l.name)}`)).join(", ")}</span>
     </div>
     <div class="cust-side">
@@ -216,10 +217,10 @@ function renderCustomers(list) {
 }
 function downloadCsv(kind) {
   const rows = (kind === "email" ? CUSTOMERS.filter(c => c.marketing) : CUSTOMERS);
-  const head = ["Name", "First name", "Email", "Phone", "Street", "Suburb", "City", "Postcode", "Country", "Email consent", "Consent date", "Orders", "Paid orders", "Total paid", "First order", "Last order", "Pieces"];
+  const head = ["Name", "First name", "Email", "Phone", "Street", "Suburb", "City", "Postcode", "Country", "Email consent", "Consent date", "Joined from pop-up", "Welcome code", "Code used", "Orders", "Paid orders", "Total paid", "First order", "Last order", "Pieces"];
   const cell = v => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const data = rows.map(c => [c.name, (c.name || "").split(/\s+/)[0], c.email, c.phone, c.street, c.suburb, c.city, c.postcode, c.country,
-    c.marketing ? "Yes" : "No", c.marketing && c.marketingAt ? c.marketingAt.slice(0, 10) : "", live(c).length, paidOrders(c).length, spent(c).toFixed(2),
+    c.marketing ? "Yes" : "No", c.marketing && c.marketingAt ? c.marketingAt.slice(0, 10) : "", c.signedUpAt ? c.signedUpAt.slice(0, 10) : "", c.welcomeCode || "", c.welcomeCodeUsed ? "Yes (" + c.welcomeCodeUsed + ")" : c.welcomeCode ? "No" : "", live(c).length, paidOrders(c).length, spent(c).toFixed(2),
     firstDate(c).slice(0, 10), lastDate(c).slice(0, 10), live(c).flatMap(o => (o.items || []).map(l => `${l.qty} x ${l.name}`)).join("; ")]);
   const csv = "\ufeff" + [head, ...data].map(r => r.map(cell).join(",")).join("\r\n");
   const a = document.createElement("a");
@@ -259,7 +260,7 @@ async function load() {
     if (my !== loadSeq || mySec !== sec) return; // an older request finished after you switched tabs
     opened();
     const empty = sec === "orders" ? (tab === "pending" ? "No orders waiting. You're all caught up." : "No paid orders yet.")
-      : sec === "stock" ? "No pieces found." : sec === "customers" ? "No customers yet. They appear here after their first order on the website." : tab === "pending" ? "No new reviews waiting. You're all caught up." : "No reviews live on the website yet.";
+      : sec === "stock" ? "No pieces found." : sec === "customers" ? "No customers yet. They appear here after their first order or email sign-up on the website." : tab === "pending" ? "No new reviews waiting. You're all caught up." : "No reviews live on the website yet.";
     msg(list.length ? "" : empty);
     document.getElementById("list").innerHTML = sec === "orders" ? renderOrders(list) : sec === "stock" ? renderStock(list) : sec === "customers" ? renderCustomers(list) : renderReviews(list);
     badge();

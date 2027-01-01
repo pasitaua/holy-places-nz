@@ -422,6 +422,28 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .addon-text .addon-eyebrow{font:500 .7rem/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--umber)}
 .promo-tag{font:500 .66rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--paper);background:var(--umber);padding:3px 6px;margin-right:4px;vertical-align:1px}
 .addon-deal{color:var(--umber);font-weight:500}
+.code-box{margin:0 0 16px}
+.code-box label{display:block;font-size:.86rem;margin-bottom:6px}.code-box label em{font-style:normal;color:var(--stone,#7a6e62)}
+.code-row{display:flex;gap:8px}.code-row input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--sand-deep);background:var(--paper);text-transform:uppercase;letter-spacing:.06em}
+.code-row button{font:500 .78rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:0 16px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.code-msg{margin:6px 0 0;font-size:.86rem;line-height:1.45;color:var(--umber)}.code-msg:empty{display:none}.code-msg.bad{color:#a33}
+.signup{border:0;padding:0;max-width:min(92vw,460px);width:100%;background:var(--paper);color:var(--ink);box-shadow:0 30px 80px rgba(20,15,10,.35)}
+.signup::backdrop{background:rgba(20,15,10,.6)}
+.signup-in{padding:34px 30px 28px;position:relative}
+.signup .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;background:transparent;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--ink)}
+.signup .eyebrow{font:500 .7rem/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--umber);margin:0 0 10px}
+.signup h2{font:500 2rem/1.1 var(--display);margin:0 0 10px}
+.signup p{margin:0 0 16px;line-height:1.5}
+.signup label{display:block;font-size:.86rem;margin:0 0 6px}
+.signup input[type=text],.signup input[type=email]{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid var(--sand-deep);background:#fff;margin-bottom:12px}
+.signup .go{width:100%;padding:15px;border:0;background:var(--ink);color:var(--paper);font:500 .8rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.signup .go[disabled]{opacity:.6}
+.signup .fine{font-size:.78rem;color:#7a6e62;margin:12px 0 0}
+.signup .err{color:#a33;font-size:.86rem;min-height:1.2em;margin:-4px 0 8px}
+.signup .code{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:var(--sand);font:600 1.2rem/1 var(--body);letter-spacing:.08em;margin:0 0 14px}
+.signup .code button{font:500 .72rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;border:1px solid var(--ink);background:transparent;cursor:pointer}
+.signup .hp{position:absolute;left:-9999px}
+.foot-join{font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gift-bar{margin:14px 0 0;padding:10px 14px;background:var(--sand);border-left:3px solid var(--umber);font-size:.92rem;line-height:1.45}
 .gift-bar.done{background:var(--ink);color:var(--paper);border-left-color:var(--sand-deep)}
 .gift-line .line-total{font-weight:500;color:var(--umber)}
@@ -495,6 +517,7 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
       <div class="rev-list" id="rev-list"></div>
     </div>
   </section>
+  <dialog class="signup" id="signup" aria-labelledby="signup-title"></dialog>
   <dialog class="lightbox" id="lightbox" aria-label="Customer photo"><img alt=""><button type="button" aria-label="Close photo">×</button></dialog>
 </div>
 
@@ -516,6 +539,7 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
   <div class="wrap">
     <span>Holy Places NZ · Free pick-up in Pukekohe · Shipping NZ-wide &amp; overseas</span>
     <span>All prices in NZD</span>
+    <button type="button" class="foot-join" id="foot-join" hidden>Join our email list · 10% off your first order</button>
   </div>
 </footer>
 
@@ -713,15 +737,25 @@ const cartCount = () => cart.reduce((n, l) => n + l.qty, 0);
 const hasBox = () => cart.some(l => !findP(l.id).freeWithBox);
 const lineShip = (l, sh) => findP(l.id).freeWithBox && hasBox() ? 0 : shipRate(findP(l.id), sh) * l.qty;
 const subtotal = () => cart.reduce((t, l) => t + lineTotal(l), 0);
-const qualifies = () => giftLive() && cart.length > 0 && subtotal() >= GIFT.min;
+// January special vs welcome code: they can't be combined, so the customer gets whichever is worth more.
+const specialOn = () => giftLive() && cart.length > 0 && subtotal() >= GIFT.min;
 const giftToGo = () => Math.max(0, GIFT.min - subtotal());
 // The free pack, if one is left beyond what's already in the cart
-const giftOn = () => { if (!qualifies()) return false; const p = findP(GIFT.id); if (!p) return false;
+const giftAvail = () => { const p = findP(GIFT.id); if (!p) return false;
   const inCart = (cart.find(l => l.id === GIFT.id) || { qty: 0 }).qty; return p.stock == null || p.stock > inCart; };
+const rawShip = sh => cart.reduce((t, l) => t + lineShip(l, sh), 0);
+const specialWorth = sh => specialOn() ? (giftAvail() ? nowPrice(findP(GIFT.id)) : 0) + (!sh.pickup && !sh.quote ? rawShip(sh) : 0) : 0;
+const WELCOME = { pct: 10 };
+let welcome = store.get("hp-code", ""), welcomeOK = null; // welcomeOK: null = not checked yet, true = valid, false = not valid
+const welcomeDisc = () => welcomeOK ? Math.round(subtotal() * WELCOME.pct) / 100 : 0;
+const codeWins = () => !!welcomeOK && welcomeDisc() > specialWorth(shipOpt());
+const qualifies = () => specialOn() && !codeWins();
+const giftOn = () => qualifies() && giftAvail();
 const giftValue = () => giftOn() ? nowPrice(findP(GIFT.id)) : 0;
 const freeShip = sh => qualifies() && !sh.pickup && !sh.quote;
-const rawShip = sh => cart.reduce((t, l) => t + lineShip(l, sh), 0);
 const shipTotal = sh => freeShip(sh) ? 0 : rawShip(sh);
+const discount = () => codeWins() ? welcomeDisc() : 0;
+const grandTotal = sh => subtotal() - discount() + shipTotal(sh);
 const shipLabel = sh => sh.pickup ? "Free" : sh.quote ? "To be confirmed" : freeShip(sh) ? "Free" : money(shipTotal(sh));
 function saveCart(){
   store.set("tc-cart", cart);
@@ -840,7 +874,7 @@ function renderCart(){
                 <span class="line-total">Free</span>
               </li>`)(findP(GIFT.id)) : ""}
           </ul>
-          ${giftLive() ? qualifies()
+          ${giftLive() && !codeWins() ? qualifies()
             ? `<p class="gift-bar done"><b>${GIFT.label} unlocked:</b> free NZ shipping${giftOn() ? " and a free " + esc(findP(GIFT.id).name) : ""}.</p>`
             : `<p class="gift-bar"><b>Spend ${nzd(giftToGo())} more</b> for free NZ shipping and a free ${esc(findP(GIFT.id).name)} (${GIFT.label}, orders ${nzd(GIFT.min)}+).</p>` : ""}
           ${addonCard()}
@@ -889,10 +923,16 @@ function renderCart(){
             ${PAYMENTS.map(m => `<label class="chip"><input type="radio" name="co-pay" value="${m}" ${form.pay === m ? "checked" : ""}><span>${m === "Cash" ? "Cash · pick-up only" : m}</span></label>`).join("")}
           </div>
           <p class="pay-hint" id="pay-hint"></p>
+          <div class="code-box">
+            <label for="co-code">Welcome code <em>(optional)</em></label>
+            <div class="code-row"><input id="co-code" value="${esc(welcome)}" placeholder="WELCOME-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" ${welcomeOK ? "readonly" : ""}><button type="button" id="code-apply">${welcomeOK ? "Remove" : "Apply"}</button></div>
+            <p class="code-msg" id="code-msg" role="status"></p>
+          </div>
           <dl class="sum">
             <dt>Subtotal <small id="sum-count"></small></dt><dd id="sum-sub"></dd>
+            <dt id="sum-code-l" hidden>Welcome code (${WELCOME.pct}% off)</dt><dd id="sum-code" hidden></dd>
             <dt id="sum-ship-l">Shipping</dt><dd id="sum-ship"></dd>
-            ${cart.some(l => onSale(findP(l.id))) || qualifies() ? `<dt class="saving">You save</dt><dd class="saving" id="sum-save"></dd>` : ""}
+            ${cart.some(l => onSale(findP(l.id))) || qualifies() || codeWins() ? `<dt class="saving">You save</dt><dd class="saving" id="sum-save"></dd>` : ""}
           </dl>
           <div class="sum-total"><span>Total</span><span id="sum-total"></span></div>
           <a class="wa-btn" id="send-wa" href="#" target="_blank" rel="noopener">
@@ -926,6 +966,13 @@ function renderCart(){
     el.removeAttribute("aria-invalid"); document.getElementById("err-" + el.id.slice(3)).textContent = "";
     updateCheckout();
   });
+  document.getElementById("code-apply").onclick = async () => {
+    if (welcomeOK) { welcome = ""; welcomeOK = null; store.set("hp-code", ""); renderCart(); return; }
+    const c = document.getElementById("co-code").value.trim().toUpperCase();
+    if (!c) return;
+    await checkCode(c); renderCart();
+  };
+  document.getElementById("co-code").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("code-apply").click(); } };
   document.getElementById("send-wa").onclick = e => sendOrder(e, "wa");
   document.getElementById("send-email").onclick = e => sendOrder(e, "email");
   updateCheckout();
@@ -946,7 +993,7 @@ function updateCheckout(){
   readForm();
   const sh = shipOpt();
   const sub = subtotal();
-  const save = cart.reduce((t, l) => { const p = findP(l.id); return t + (onSale(p) ? (p.price - p.salePrice) * l.qty : 0); }, 0) + giftValue() + (freeShip(sh) ? rawShip(sh) : 0);
+  const save = cart.reduce((t, l) => { const p = findP(l.id); return t + (onSale(p) ? (p.price - p.salePrice) * l.qty : 0); }, 0) + giftValue() + (freeShip(sh) ? rawShip(sh) : 0) + discount();
   document.getElementById("addr-block").hidden = !!sh.pickup;
   document.getElementById("pickup-note").hidden = !sh.pickup;
   const country = document.getElementById("co-country");
@@ -967,7 +1014,15 @@ function updateCheckout(){
   document.getElementById("sum-ship").textContent = shipLabel(sh);
   document.getElementById("sum-ship-l").innerHTML = sh.pickup ? "Pick-up" : sh.quote ? `Shipping <small>(confirmed after address)</small>` : `Shipping <small>(${n} ${n === 1 ? "piece" : "pieces"})</small>`;
   const saveEl = document.getElementById("sum-save"); if (saveEl) { saveEl.textContent = save > 0 ? "−" + money(save) : "–"; }
-  document.getElementById("sum-total").textContent = money(sub + shipTotal(sh)) + " NZD" + (sh.quote ? " + shipping" : "");
+  const d = discount(), cm = document.getElementById("code-msg");
+  document.getElementById("sum-code-l").hidden = document.getElementById("sum-code").hidden = !d;
+  document.getElementById("sum-code").textContent = "−" + money(d);
+  cm.className = "code-msg" + (welcomeOK === false ? " bad" : "");
+  cm.textContent = welcomeOK === false ? "That code isn't valid or has already been used."
+    : welcomeOK && d ? `${WELCOME.pct}% off your first order applied.`
+    : welcomeOK && specialOn() ? `Your order already gets the ${GIFT.label} (worth ${money(specialWorth(sh))}), which is more than ${WELCOME.pct}% (${money(welcomeDisc())}). Codes can't be combined with specials, so we've kept the special. Your code stays unused for next time.`
+    : "";
+  document.getElementById("sum-total").textContent = money(grandTotal(sh)) + " NZD" + (sh.quote ? " + shipping" : "");
   const msg = orderMessage();
   document.getElementById("send-wa").href = waUrl(msg);
   document.getElementById("send-email").href = mailUrl(msg, form.name);
@@ -1033,8 +1088,9 @@ async function reserveOrder(){
       body: JSON.stringify({ items: cart.map(l => ({ id: l.id, qty: l.qty })).concat(giftOn() ? [{ id: GIFT.id, qty: 1 }] : []), gift: giftOn() ? GIFT.id : "", ship: sh.pickup ? "Pick-up" : sh.where,
         name: form.name, phone: form.phone, email: form.email, notes: form.notes, marketing: !!form.marketing,
         ...(sh.pickup ? {} : { street: form.street, suburb: form.suburb, city: form.city, postcode: form.postcode, country: form.country }),
-        pay: form.pay, total: money(subtotal() + shipTotal(sh)) + (sh.quote ? " + shipping" : ""), amount: subtotal() + shipTotal(sh), website: "" }) });
+        pay: form.pay, total: money(grandTotal(sh)) + (sh.quote ? " + shipping" : ""), amount: grandTotal(sh), code: codeWins() ? welcome : "", discount: discount(), website: "" }) });
     const j = await r.json().catch(() => ({}));
+    if (r.status === 409 && j.codeError) return { codeError: j.error };
     if (r.status === 409) return { short: j.short || [], stock: j.stock };
     if (r.ok && j.ref) return { ref: j.ref, stock: j.stock };
   } catch (e) {}
@@ -1050,6 +1106,15 @@ async function sendOrder(e, via){
   const win = via === "wa" ? window.open("", "_blank") : null; // opened now so phones don't block it
   const res = await reserveOrder();
   sending = false; btn.removeAttribute("aria-disabled"); btn.innerHTML = label;
+  if (res && res.codeError){
+    if (win) win.close();
+    welcomeOK = false; store.set("hp-code", "");
+    renderCart();
+    const err = document.getElementById("form-err");
+    err.hidden = false; err.textContent = res.codeError + " We've taken it off your order. Please check your total and send again.";
+    err.scrollIntoView({ block: "center" });
+    return;
+  }
   if (res && res.short){
     if (win) win.close();
     applyStock(res.stock);
@@ -1066,7 +1131,9 @@ async function sendOrder(e, via){
   if (via === "wa" && win && !win.closed) win.location.href = url; else location.href = url;
   if (!ref) return; // not reserved: keep the cart so nothing is lost
   lastOrder = { ref, msg, via, name: form.name, first: form.name.split(/\s+/)[0], pickup: !!shipOpt().pickup };
+  const usedCode = codeWins();
   cart = []; saveCart();
+  if (usedCode) { welcome = ""; welcomeOK = null; store.set("hp-code", ""); }
   if (res.stock) applyStock(res.stock);
   renderCart(); window.scrollTo(0, 0);
 }
@@ -1085,8 +1152,9 @@ function orderMessage(ref){
     ...lines,
     ``,
     `Subtotal: ${nzd(subtotal())}`,
+    discount() ? `Welcome code ${welcome}: −${money(discount())} (${WELCOME.pct}% off first order)` : null,
     sh.pickup ? `Pick-up: Free (Pukekohe)` : sh.quote ? `Shipping: ${sh.where} – please send me the shipping cost for my address` : `Shipping: ${sh.where} – ${shipLabel(sh)}${freeShip(sh) ? ` (${GIFT.label}, orders ${nzd(GIFT.min)}+)` : ""}`,
-    `Total: ${money(subtotal() + shipTotal(sh))} NZD${sh.quote ? " + shipping" : ""}`,
+    `Total: ${money(grandTotal(sh))} NZD${sh.quote ? " + shipping" : ""}`,
     `Payment: ${form.pay}`,
     ``,
     `Full name: ${form.name}`,
@@ -1319,6 +1387,73 @@ if (!saleLive()) {
   const hs = document.getElementById("hero-sale");
   if (giftLive()) hs.innerHTML = `<b>${GIFT.label}</b> Spend ${nzd(GIFT.min)}+ for free shipping and free key tags, until 31 January`;
   else hs.hidden = true;
+}
+// ---------- Email sign-up pop-up (website only): first name + email, 10% off a first order ----------
+async function checkCode(c){
+  try { const r = await fetch("/api/subscribe?code=" + encodeURIComponent(c)); const j = await r.json();
+    welcome = c; welcomeOK = !!j.valid; store.set("hp-code", j.valid ? c : ""); }
+  catch (e) { welcome = c; welcomeOK = false; }
+}
+const signup = document.getElementById("signup");
+const canSignup = /^https?:/.test(location.protocol) && typeof signup.showModal === "function";
+const signupSeen = () => { try { const v = localStorage.getItem("hp-signup"); return v === "done" || (!!v && Date.now() - +v < 14 * 864e5); } catch (e) { return true; } };
+const markSignup = v => { try { localStorage.setItem("hp-signup", v); } catch (e) {} };
+function signupForm(){
+  signup.innerHTML = `<form class="signup-in" novalidate>
+    <button type="button" class="x" aria-label="Close">×</button>
+    <p class="eyebrow">Join the Holy Places list</p>
+    <h2 id="signup-title">${WELCOME.pct}% off your first order</h2>
+    <p>Be the first to hear about new temples, figures and specials. Just a few emails a year.</p>
+    <label for="su-name">First name</label><input type="text" id="su-name" autocomplete="given-name" maxlength="40" required>
+    <label for="su-email">Email</label><input type="email" id="su-email" autocomplete="email" maxlength="120" required>
+    <input class="hp" type="text" id="su-web" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="err" id="su-err" role="alert"></p>
+    <button class="go" type="submit">Get my ${WELCOME.pct}% code</button>
+    <p class="fine">By signing up you agree to get emails from Holy Places NZ. Unsubscribe anytime. One code per person, for a first order. Can't be combined with other specials.</p>
+  </form>`;
+  const f = signup.querySelector("form");
+  f.querySelector(".x").onclick = () => signup.close();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const name = f.querySelector("#su-name").value.trim(), email = f.querySelector("#su-email").value.trim(), err = f.querySelector("#su-err");
+    if (!name) { err.textContent = "Please enter your first name."; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Please check your email address."; return; }
+    const btn = f.querySelector(".go"); btn.disabled = true; btn.textContent = "Signing you up…"; err.textContent = "";
+    try {
+      const r = await fetch("/api/subscribe", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name, email, website: f.querySelector("#su-web").value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "We couldn't sign you up just now. Please try again.");
+      markSignup("done");
+      if (j.code) { welcome = j.code; welcomeOK = true; store.set("hp-code", j.code); if (location.hash === "#cart") renderCart(); }
+      signupDone(name.split(/\s+/)[0], j);
+    } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = `Get my ${WELCOME.pct}% code`; }
+  };
+}
+function signupDone(first, j){
+  signup.innerHTML = `<div class="signup-in">
+    <button type="button" class="x" aria-label="Close">×</button>
+    <p class="eyebrow">You're on the list</p>
+    <h2 id="signup-title">Thank you, ${esc(first)}!</h2>
+    ${j.code ? `<p>Here's your ${WELCOME.pct}% off code for your first order:</p>
+      <div class="code"><span>${esc(j.code)}</span><button type="button" id="su-copy">Copy</button></div>
+      <p>We've saved it on this device, so it's added at checkout for you.</p>`
+    : j.used ? `<p>Your welcome code has already been used. We'll be in touch with new pieces and specials.</p>`
+    : `<p>Thanks for shopping with us before. Welcome codes are for first orders, but we'll keep you posted on new pieces and specials.</p>`}
+    <button class="go" type="button" id="su-shop">Start shopping</button>
+  </div>`;
+  signup.querySelector(".x").onclick = () => signup.close();
+  signup.querySelector("#su-shop").onclick = () => { signup.close(); document.getElementById("collection").scrollIntoView(); };
+  const cp = signup.querySelector("#su-copy");
+  if (cp) cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(j.code).then(() => { cp.textContent = "Copied"; }, () => {}); };
+}
+function openSignup(){ if (!signup.open) { signupForm(); signup.showModal(); setTimeout(() => { const n = signup.querySelector("#su-name"); if (n) n.focus(); }, 50); } }
+signup.addEventListener("close", () => { if (!signupSeen()) markSignup(String(Date.now())); }); // closed without signing up: ask again in 14 days
+signup.addEventListener("click", e => { if (e.target === signup) signup.close(); });
+if (canSignup) {
+  const fj = document.getElementById("foot-join"); fj.hidden = false; fj.onclick = openSignup;
+  setTimeout(() => { if (!signupSeen() && !location.hash && !document.querySelector("dialog[open]")) openSignup(); }, 8000);
+  if (welcome) checkCode(welcome).then(() => { if (location.hash === "#cart") renderCart(); });
 }
 renderReviewList();
 loadLiveReviews();

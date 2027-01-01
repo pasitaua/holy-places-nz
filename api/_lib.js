@@ -176,3 +176,30 @@ export async function listCustomers() {
   return out;
 }
 export const deleteCustomer = id => del(`customers/${id}.json`);
+
+// ---------- Welcome codes (10% off a first order, from the email sign-up pop-up) ----------
+// codes/<CODE>.json { customerId, createdAt, used, usedRef }. No personal details in here.
+const codePath = code => `codes/${code}.json`;
+export const normCode = c => String(c || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+export function newCode() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I
+  return "WELCOME-" + Array.from(randomBytes(5), b => abc[b % abc.length]).join("");
+}
+export async function readCode(code) {
+  code = normCode(code); if (!/^WELCOME-[A-Z0-9]{5}$/.test(code)) return null;
+  const r = await readBlobText(codePath(code)).catch(() => null);
+  return r ? { ...JSON.parse(r.text), code, etag: r.etag } : null;
+}
+export const createCode = (code, customerId) => put(codePath(code), JSON.stringify({ customerId, createdAt: new Date().toISOString(), used: false }),
+  { access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: false, cacheControlMaxAge: 60 });
+// Mark a code used (or unused again). Returns false if it was already in that state or someone else changed it first.
+export async function setCodeUsed(code, used, ref) {
+  const c = await readCode(code);
+  if (!c || c.used === used) return false;
+  const { etag, code: _, ...data } = c;
+  try {
+    await put(codePath(c.code), JSON.stringify({ ...data, used, usedRef: used ? ref : undefined, usedAt: used ? new Date().toISOString() : undefined }),
+      { access: "public", contentType: "application/json", addRandomSuffix: false, ifMatch: etag, cacheControlMaxAge: 60 });
+    return true;
+  } catch (e) { return false; }
+}
