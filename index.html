@@ -167,7 +167,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stage{align-self:start}
 .stage{display:grid;gap:14px;min-width:0}
 .stage .plinth{aspect-ratio:4/5}
-.stage .plinth img{transition:opacity .3s ease}
+.stage .plinth img{position:absolute;inset:9% 12% 8%;width:76%;height:83%;max-width:none;max-height:none;object-fit:contain;object-position:50% 100%;transition:opacity .3s ease} /* whole piece always fits the frame, however tall the photo */
 .stage .plinth img.fade{opacity:0}
 .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .thumb{appearance:none;border:1px solid transparent;background:var(--sand);padding:10px;cursor:pointer;aspect-ratio:1;min-width:0;min-height:0;overflow:hidden;display:block;transition:border-color .2s}
