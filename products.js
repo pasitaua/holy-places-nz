@@ -56,8 +56,8 @@ var PRODUCTS = [
     material: "Matte white figure, marble base",
     dims: { width: 140, length: 100, height: 240 }, // mm
     images: [
-      { src: "img/jesus-white-1.webp", alt: "The Christus in white, Jesus Christ with arms outstretched on a marble base, front view" },
-      { src: "img/jesus-white-2.webp", alt: "The Christus in white, three-quarter view on its marble base" }
+      { src: "img/christus-white-1.webp", alt: "The Christus in white, Jesus Christ with arms outstretched on a marble base, front view" },
+      { src: "img/christus-white-2.webp", alt: "The Christus in white, three-quarter view on its marble base" }
     ]
   },
   {
