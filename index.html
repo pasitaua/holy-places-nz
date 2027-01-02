@@ -444,15 +444,23 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .signup .code button{font:500 .72rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;border:1px solid var(--ink);background:transparent;cursor:pointer}
 .signup .hp{position:absolute;left:-9999px}
 .foot-join{font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.promo-bar{background:var(--umber);color:var(--paper);text-align:center;font-size:.92rem;line-height:1.4}
-.promo-bar button{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;width:100%;padding:11px 16px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
-.promo-bar .pb-tag{font:500 .7rem/1 var(--body);letter-spacing:.2em;text-transform:uppercase;padding:5px 8px;border:1px solid rgba(246,241,233,.55)}
-.promo-bar .pb-main b{font-weight:500}
-.promo-bar .pb-end{opacity:.85}
-.promo-bar .pb-cta{font:500 .72rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
-.promo-bar button:hover .pb-cta{text-decoration-thickness:2px}
-.promo-bar .pb-short{display:none}
-@media (max-width:640px){.promo-bar .pb-long{display:none}.promo-bar .pb-short{display:inline}.promo-bar .pb-cta{display:none}.promo-bar{font-size:.86rem}}
+.promo-bar{--sale:#B4161B;--sale-deep:#8E0E12;background:linear-gradient(100deg,var(--sale-deep) 0%,var(--sale) 45%,#C8262B 100%);color:#fff;position:relative;overflow:hidden}
+.promo-bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.045) 0 14px,transparent 14px 28px);pointer-events:none}
+.promo-bar button{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px clamp(18px,3vw,40px);width:100%;max-width:1240px;margin:0 auto;padding:clamp(18px,2.4vw,26px) clamp(16px,4vw,48px);border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.promo-bar .pb-tag{display:inline-block;margin-bottom:12px;font:600 .74rem/1 var(--body);letter-spacing:.22em;text-transform:uppercase;background:#fff;color:var(--sale);padding:8px 11px;white-space:nowrap}
+.promo-bar .pb-head{display:block;font:600 clamp(1.8rem,3.4vw,3.1rem)/1 var(--display);letter-spacing:.01em;text-transform:uppercase}
+.promo-bar .pb-sub{display:block;margin-top:8px;font-size:clamp(.95rem,1.4vw,1.12rem);opacity:.95}
+.promo-bar .pb-sub b{font-weight:600}
+.promo-bar .pb-clock{display:grid;justify-items:center;gap:6px;white-space:nowrap}
+.promo-bar .pb-clock small{font:500 .68rem/1 var(--body);letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.promo-bar .pb-clock span{display:flex;gap:6px}
+.promo-bar .pb-clock i{font-style:normal;display:grid;justify-items:center;min-width:46px;padding:7px 4px 5px;background:rgba(0,0,0,.22);font:600 1.35rem/1 var(--body)}
+.promo-bar .pb-clock i em{font:500 .6rem/1.4 var(--body);letter-spacing:.14em;text-transform:uppercase;font-style:normal;opacity:.8}
+.promo-bar .pb-cta{font:600 .82rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;background:#fff;color:var(--sale);padding:16px 22px;white-space:nowrap;transition:transform .2s}
+.promo-bar button:hover .pb-cta{transform:translateY(-2px)}
+.promo-bar button:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+@media (max-width:900px){.promo-bar button{grid-template-columns:minmax(0,1fr) auto}.promo-bar .pb-cta{grid-column:1/-1;text-align:center}}
+@media (max-width:560px){.promo-bar button{grid-template-columns:1fr;justify-items:center;text-align:center}.promo-bar .pb-cta{width:100%;box-sizing:border-box}}
 .gift-bar{margin:14px 0 0;padding:10px 14px;background:var(--sand);border-left:3px solid var(--umber);font-size:.92rem;line-height:1.45}
 .gift-bar.done{background:var(--ink);color:var(--paper);border-left-color:var(--sand-deep)}
 .gift-line .line-total{font-weight:500;color:var(--umber)}
@@ -1400,21 +1408,27 @@ if (!saleLive()) document.getElementById("hero-sale").hidden = true; // the sale
 function renderPromoBar(){
   const bar = document.getElementById("promo-bar");
   if (!giftLive()) { bar.hidden = true; return; }
-  const days = Math.ceil((GIFT.ends.getTime() - Date.now()) / 864e5);
-  const end = days <= 1 ? "Last day!" : days <= 7 ? `Ends in ${days} days` : "Ends 31 January";
   const tags = findP(GIFT.id);
-  bar.innerHTML = `<button type="button">
-    <span class="pb-tag">${esc(GIFT.label)}</span>
-    <span class="pb-main pb-long">Spend <b>${nzd(GIFT.min)}+</b> and get <b>free NZ shipping</b> plus a <b>free ${esc(tags ? tags.name : "gift")}</b> (${tags ? nzd(nowPrice(tags)) : "$30"} value)</span>
-    <span class="pb-main pb-short">Spend <b>${nzd(GIFT.min)}+</b>: <b>free shipping</b> + <b>free key tags</b></span>
-    <span class="pb-end">${end}</span>
-    <span class="pb-cta">Shop now</span>
+  bar.innerHTML = `<button type="button" aria-label="${esc(GIFT.label)}: spend ${nzd(GIFT.min)} or more for free NZ shipping and a free key tag pack. Shop the sale.">
+    <span><span class="pb-tag">${esc(GIFT.label)}</span><span class="pb-head">Free shipping + free gift</span>
+      <span class="pb-sub">Spend <b>${nzd(GIFT.min)}+</b> and get free NZ shipping plus a free ${esc(tags ? tags.name : "key tag pack")} (<b>${tags ? nzd(nowPrice(tags)) : "$30"} value</b>)</span></span>
+    <span class="pb-clock" aria-hidden="true"><small id="pb-when">Ends 31 January</small><span id="pb-time"></span></span>
+    <span class="pb-cta">Shop the sale</span>
   </button>`;
   bar.hidden = false;
   bar.querySelector("button").onclick = () => {
     if (location.hash) location.hash = "";
     setTimeout(() => document.getElementById("collection").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 0);
   };
+  // Live countdown to the end of the special (NZ time), updated every minute
+  const tick = () => {
+    const ms = GIFT.ends.getTime() - Date.now();
+    if (ms <= 0) { bar.hidden = true; clearInterval(timer); return; }
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+    document.getElementById("pb-when").textContent = d < 1 ? "Last day! Ends tonight" : "Ends 31 January";
+    document.getElementById("pb-time").innerHTML = [[d, "days"], [h, "hrs"], [m, "mins"]].map(([n, l]) => `<i>${String(n).padStart(2, "0")}<em>${l}</em></i>`).join("");
+  };
+  const timer = setInterval(tick, 60000); tick();
 }
 renderPromoBar();
 // ---------- Email sign-up pop-up (website only): first name + email, 10% off a first order ----------
