@@ -577,8 +577,10 @@ const SALE_LABEL = "Special until 25 Dec";
 const saleLive = () => Date.now() < SALE_ENDS.getTime();
 const onSale = p => saleLive() && p.salePrice != null && p.price != null && p.salePrice < p.price;
 const nowPrice = p => onSale(p) ? p.salePrice : p.price;
-const stockText = p => p.stock == null ? "" : p.stock <= 0 ? "Out of stock" : p.stock <= 3 ? `Only ${p.stock} left` : `${p.stock} in stock`;
-const stockClass = p => p.stock == null ? "" : p.stock <= 0 ? "out" : p.stock <= 3 ? "low" : "ok";
+// Stock labels: exact numbers aren't shown to customers. 10 or more = "Stock available", 1–9 = "Limited stock".
+const STOCK_LIMITED = 9;
+const stockText = p => p.stock == null ? "" : p.stock <= 0 ? "Out of stock" : p.stock <= STOCK_LIMITED ? "Limited stock" : "Stock available";
+const stockClass = p => p.stock == null ? "" : p.stock <= 0 ? "out" : p.stock <= STOCK_LIMITED ? "low" : "ok";
 const no = i => "No. " + String(i + 1).padStart(2, "0");
 // January special: spend GIFT.min or more (before shipping) and get free NZ shipping plus one free GIFT.id.
 // Starts and ends automatically (NZ time). The free pack is added to the order and reserved like any other piece.
@@ -608,7 +610,7 @@ document.getElementById("piece-count").textContent = `${PRODUCTS.length} pieces`
 groupsEl.addEventListener("click", e => {
   const b = e.target.closest("[data-add]"); if (!b) return;
   const p = findP(b.dataset.add);
-  toast(addToCart(p.id, 1) ? `${p.name} added to your cart` : `Your cart already has all ${maxQty(p)} we have left`, true);
+  toast(addToCart(p.id, 1) ? `${p.name} added to your cart` : "Your cart already has all we have in stock", true);
 });
 
 // Product page
@@ -702,11 +704,11 @@ function renderDetail(p, i){
   document.getElementById("add-btn").addEventListener("click", () => {
     const added = addToCart(p.id, qty);
     if (!added){
-      document.getElementById("add-note").innerHTML = `${maxQty(p) === 1 ? "Your cart already has the last one." : `Your cart already has all ${maxQty(p)} we have left.`} <a href="#cart">Go to checkout →</a>`;
-      toast(maxQty(p) === 1 ? "That's the last one – it's already in your cart" : `Only ${maxQty(p)} left – your cart already has them all`, true);
+      document.getElementById("add-note").innerHTML = `${maxQty(p) === 1 ? "Your cart already has the last one." : "Your cart already has all we have in stock."} <a href="#cart">Go to checkout →</a>`;
+      toast(maxQty(p) === 1 ? "That's the last one – it's already in your cart" : "Your cart already has all we have in stock", true);
     } else {
       document.getElementById("add-note").innerHTML = `Added to your cart. <a href="#cart">Go to checkout →</a>`;
-      toast(`${added} × ${p.name} added to your cart${added < qty ? ` (only ${maxQty(p)} left)` : ""}`, true);
+      toast(`${added} × ${p.name} added to your cart${added < qty ? " (that's all we have in stock)" : ""}`, true);
     }
     qty = 1; showQty();
   });
@@ -1121,7 +1123,7 @@ async function sendOrder(e, via){
     renderCart();
     const err = document.getElementById("form-err");
     err.hidden = false;
-    err.textContent = "Sorry, someone has just ordered " + res.short.map(x => x.available > 0 ? `${x.name} (only ${x.available} left)` : `the last ${x.name}`).join(" and ") + ". We've updated your cart. Please check it and send again.";
+    err.textContent = "Sorry, someone has just ordered " + res.short.map(x => x.available > 0 ? `some of the ${x.name}, so there aren't enough left for your order` : `the last ${x.name}`).join(" and ") + ". We've updated your cart. Please check it and send again.";
     err.scrollIntoView({ block: "center" });
     return;
   }
