@@ -444,6 +444,15 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
 .signup .code button{font:500 .72rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;border:1px solid var(--ink);background:transparent;cursor:pointer}
 .signup .hp{position:absolute;left:-9999px}
 .foot-join{font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.promo-bar{background:var(--umber);color:var(--paper);text-align:center;font-size:.92rem;line-height:1.4}
+.promo-bar button{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;width:100%;padding:11px 16px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.promo-bar .pb-tag{font:500 .7rem/1 var(--body);letter-spacing:.2em;text-transform:uppercase;padding:5px 8px;border:1px solid rgba(246,241,233,.55)}
+.promo-bar .pb-main b{font-weight:500}
+.promo-bar .pb-end{opacity:.85}
+.promo-bar .pb-cta{font:500 .72rem/1 var(--body);letter-spacing:.18em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
+.promo-bar button:hover .pb-cta{text-decoration-thickness:2px}
+.promo-bar .pb-short{display:none}
+@media (max-width:640px){.promo-bar .pb-long{display:none}.promo-bar .pb-short{display:inline}.promo-bar .pb-cta{display:none}.promo-bar{font-size:.86rem}}
 .gift-bar{margin:14px 0 0;padding:10px 14px;background:var(--sand);border-left:3px solid var(--umber);font-size:.92rem;line-height:1.45}
 .gift-bar.done{background:var(--ink);color:var(--paper);border-left-color:var(--sand-deep)}
 .gift-line .line-total{font-weight:500;color:var(--umber)}
@@ -470,6 +479,7 @@ footer .wrap{padding-block:28px 40px;display:flex;flex-wrap:wrap;justify-content
     </a>
   </div>
 </header>
+<aside class="promo-bar" id="promo-bar" hidden aria-label="Current special"></aside>
 
 <div id="list-view">
   <section class="hero">
@@ -1385,11 +1395,28 @@ function route(){
 addEventListener("hashchange", route);
 document.getElementById("hero-art").innerHTML = HERO.map(([id, label]) => { const p = findP(id); return `
   <a href="#${p.id}" aria-label="${esc(p.name)}, ${nzd(nowPrice(p))}"><img src="${esc(p.images[0].src)}" alt=""><span><b>${nzd(nowPrice(p))}</b>${esc(label)}</span></a>`; }).join("");
-if (!saleLive()) {
-  const hs = document.getElementById("hero-sale");
-  if (giftLive()) hs.innerHTML = `<b>${GIFT.label}</b> Spend ${nzd(GIFT.min)}+ for free shipping and free key tags, until 31 January`;
-  else hs.hidden = true;
+if (!saleLive()) document.getElementById("hero-sale").hidden = true; // the sales banner under the header carries the current special
+// Sales banner under the header: shows while the January special runs, with a countdown to the end date (NZ time).
+function renderPromoBar(){
+  const bar = document.getElementById("promo-bar");
+  if (!giftLive()) { bar.hidden = true; return; }
+  const days = Math.ceil((GIFT.ends.getTime() - Date.now()) / 864e5);
+  const end = days <= 1 ? "Last day!" : days <= 7 ? `Ends in ${days} days` : "Ends 31 January";
+  const tags = findP(GIFT.id);
+  bar.innerHTML = `<button type="button">
+    <span class="pb-tag">${esc(GIFT.label)}</span>
+    <span class="pb-main pb-long">Spend <b>${nzd(GIFT.min)}+</b> and get <b>free NZ shipping</b> plus a <b>free ${esc(tags ? tags.name : "gift")}</b> (${tags ? nzd(nowPrice(tags)) : "$30"} value)</span>
+    <span class="pb-main pb-short">Spend <b>${nzd(GIFT.min)}+</b>: <b>free shipping</b> + <b>free key tags</b></span>
+    <span class="pb-end">${end}</span>
+    <span class="pb-cta">Shop now</span>
+  </button>`;
+  bar.hidden = false;
+  bar.querySelector("button").onclick = () => {
+    if (location.hash) location.hash = "";
+    setTimeout(() => document.getElementById("collection").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 0);
+  };
 }
+renderPromoBar();
 // ---------- Email sign-up pop-up (website only): first name + email, 10% off a first order ----------
 async function checkCode(c){
   try { const r = await fetch("/api/subscribe?code=" + encodeURIComponent(c)); const j = await r.json();
